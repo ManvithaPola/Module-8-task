@@ -1,0 +1,19 @@
+
+==============================================================================
+NovaMart RAG assistant  |  13 docs, 39 chunks  |  role=customer  |  config=final
+==============================================================================
+  embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+  reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+  settings: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=glossary | top_n=5 | threshold=0.3685 | answerer=v2 | entity_guard | rerank_plural_fix
+
+  Evidence retrieved (score = retriever score):
+     0.281  [POL-SHIP] Shipping Policy > Delivery times  (status=active, access=public)
+     0.181  [FAQ-PAYMENTS] Payment Methods FAQ > Cash on delivery limits  (status=active, access=public)
+     0.147  [POL-EXCHANGE-v1] Exchange Policy > Pickup and payment  (status=active, access=public)
+     0.143  [POL-EMI-v1] EMI / Instalment Policy > Eligibility  (status=active, access=public)
+     0.137  [FAQ-PAYMENTS] Payment Methods FAQ > Accepted payment methods  (status=active, access=public)
+  best score 0.581 vs abstention threshold 0.3685  -> abstained_by_entity_guard
+
+  Answer (entity guard (unknown entity ['Nepal']; generation skipped)):
+  I don't know based on the available documents.
+

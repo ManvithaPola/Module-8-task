@@ -1,0 +1,8 @@
+product,warehouse_ref,stock_units,valid_from,valid_to,source,data_origin
+NovaPhone 12,WH-BLR,1200,2025-01-01,,WMS-EXPORT-2025-07,synthetic
+NovaPhone 12,Delhi Warehouse,800,2025-02-01,,WMS-EXPORT-2025-07,synthetic
+NovaPower 20K,Pune Hub,500,2024-06-01,2025-05-31,WMS-EXPORT-2025-07,synthetic
+NovaPower 20K,Bangalore Warehouse,650,2025-06-01,,WMS-EXPORT-2025-07,synthetic
+NovaWatch S,Bengaluru North Depot,300,2025-01-01,,WMS-EXPORT-2025-07,synthetic
+NovaBook Air 14,Mumbai Hub,400,2024-01-01,,WMS-EXPORT-2025-07,synthetic
+NovaBook Air 14,Delhi Hub,250,2024-03-01,,WMS-EXPORT-2025-07,synthetic

@@ -1,0 +1,347 @@
+
+==============================================================================
+STEP 0 - Ontology (Part C extends it with Warehouse + STOCKED_AT)
+==============================================================================
+  (Supplier)-[SUPPLIES]->(Component)
+  (Component)-[USED_IN]->(Product)
+  (Customer)-[PURCHASED]->(Product)
+  (Recall)-[AFFECTS]->(Component)
+  (Product)-[STOCKED_AT]->(Warehouse)   <- NEW
+  sensitive relationships (permission-gated): ['PURCHASED', 'STOCKED_AT']
+  role grants: operations: ['PURCHASED', 'STOCKED_AT']; support_agent: ['PURCHASED']; customer: none
+  bounds: max 4 hops, max 50 paths; LLM-extracted edges need confidence >= 0.8; as-of date 2025-10-01
+
+==============================================================================
+STEP 1 - Deterministic construction from structured master data (CSV, no LLM)
+==============================================================================
+  CSVs: suppliers, components, product_components, orders  (original)  +  warehouses, product_warehouses  (NEW, synthetic fixtures)
+  entity resolution: 'Volt Cell Limited' -> SUP-01 (VoltCell Ltd)
+  entity resolution: 'VoltCell' -> SUP-01 (VoltCell Ltd)
+  entity resolution: 'BrightPanel Co' -> SUP-02 (BrightPanel Co)
+  entity resolution: 'CoreChip' -> SUP-03 (CoreChip Semiconductors)
+  entity resolution: warehouse_ref 'WH-BLR' -> WH-BLR (Bengaluru Hub)
+  entity resolution: warehouse_ref 'Delhi Warehouse' -> WH-DEL (Delhi Hub)
+  entity resolution: warehouse_ref 'Bangalore Warehouse' -> WH-BLR (Bengaluru Hub)
+  graph: 24 nodes, 24 edges; row-level problems: 0
+  nodes by type: Component=4, Customer=7, Product=4, Recall=1, Supplier=3, Warehouse=5
+  edges by relationship: PURCHASED=7, STOCKED_AT=7, SUPPLIES=4, USED_IN=6
+  construction pipeline: CSV row -> resolve every reference through the alias table -> ontology check (types) -> cardinality check ->
+      temporal sanity check -> add edge WITH source + validity; any failing row is printed and counted, never silently skipped.
+
+==============================================================================
+STEP 2 - 'LLM extraction' from unstructured text, validated against the ontology and master data
+==============================================================================
+  (In production an LLM reads recall_notice_2025.md / other text and proposes triples. Here they are fixed so the run is deterministic.)
+  ACCEPTED  (RCL-2025-03)-[AFFECTS]->(VC-18650-B battery cell)  conf=0.94
+  REJECTED  (VoltCell Ltd)-[SUPPLIES]->(NovaBook Air 14)  conf=0.41  <- ontology violation: (Supplier)-[SUPPLIES]->(Product) is not allowed (allowed: ('Supplier', 'Component'))
+  REJECTED  (Bengaluru Hub)-[SUPPLIES]->(NovaPhone 12)  conf=0.35  <- ontology violation: (Warehouse)-[SUPPLIES]->(Product) is not allowed (allowed: ('Supplier', 'Component'))
+  REJECTED  (VoltCell Ltd)-[SUPPLIES]->(14-inch OLED panel)  conf=0.55  <- cardinality violation: 14-inch OLED panel already has SUPPLIES source BrightPanel Co (components.csv); a second source (SUP-01) contradicts master data
+  REJECTED  (NovaPhone 12)-[STOCKED_AT]->(Atlantis Depot)  conf=0.3  <- unresolved entity (object 'Atlantis Depot' is not in the graph; no node is created from LLM output)
+
+  Why each rejection is correct:
+   * (Supplier)-[SUPPLIES]->(Product): SUPPLIES only allows Supplier->Component, a supplier does not supply finished products directly.
+   * (Warehouse)-[SUPPLIES]->(Product): the README's example; Warehouse is not a Supplier and a Product is not a Component -> doubly invalid.
+   * VoltCell SUPPLIES OLED panel: types are legal, so the ontology alone would accept it; the cardinality rule (one supplier per component)
+     catches it because master data (components.csv) says BrightPanel Co supplies it. Provenance + confidence (0.55 < 0.80) would also keep it out of traversal.
+   * Atlantis Depot: no such Warehouse node; the pipeline refuses to invent nodes from LLM output.
+  Totals: 1 accepted, 4 rejected (all rejections printed above).
+
+==============================================================================
+STEP 3 - Entity resolution: aliases -> ONE canonical node; similar-looking names are NOT merged
+==============================================================================
+  How it works: an explicit alias table (from warehouses.csv `aliases` + the canonical name + the id), exact match after normalisation.
+  add_alias() raises on a collision, so one alias can never silently point at two nodes.
+
+  surface form                resolves tocanonical name
+  'Bengaluru Hub'             WH-BLR    Bengaluru Hub
+  'Bangalore Warehouse'       WH-BLR    Bengaluru Hub
+  'Bengaluru Warehouse'       WH-BLR    Bengaluru Hub
+  'WH-BLR'                    WH-BLR    Bengaluru Hub
+  'bangalore warehouse '      WH-BLR    Bengaluru Hub
+  'Delhi Warehouse'           WH-DEL    Delhi Hub
+  'Bangalore North Depot'     WH-BLN    Bengaluru North Depot
+  'Bengaluru North Depot'     WH-BLN    Bengaluru North Depot
+  'WH-BLN'                    WH-BLN    Bengaluru North Depot
+
+  NON-MERGE (similar-looking, different entities):
+   'Bengaluru Hub' -> WH-BLR   vs   'Bengaluru North Depot' -> WH-BLN   (distinct nodes: True, different warehouse ids, different stock)
+   token similarity of the two names = 0.33 (looks close, still never merged)
+
+  Unknown / ambiguous mentions are NOT guessed; they return no match and (for review) a candidate list:
+   resolve('Bangalore') -> None   suggestions for human review: [('WH-BLR', 'Bengaluru Hub', 0.5), ('WH-BLN', 'Bengaluru North Depot', 0.33)]
+   resolve('Bengaluru North Hub') -> None   suggestions for human review: [('WH-BLR', 'Bengaluru Hub', 0.67), ('WH-BLN', 'Bengaluru North Depot', 0.5)]
+   resolve('Chennai Hub') -> None   suggestions for human review: [('WH-BLR', 'Bengaluru Hub', 0.33), ('WH-PUN', 'Pune Hub', 0.33), ('WH-DEL', 'Delhi Hub', 0.33), ('WH-MUM', 'Mumbai Hub', 0.33)]
+
+  How false merges are prevented: (1) explicit alias table, exact match - no fuzzy auto-merge; (2) canonical ids; (3) type constraint on every
+  resolve() call (a Product name can never resolve to a Warehouse); (4) alias collisions raise an error at load time; (5) similarity only
+  produces suggestions for a human, never an edit to the graph.
+
+  Alias collision guard demo:
+   REJECTED: alias collision: 'Bangalore Warehouse' already belongs to WH-BLR, refusing to also map it to WH-BLN
+
+  Cross-type guard demo: resolve('NovaPhone 12', expected_type='Warehouse') -> None
+
+==============================================================================
+STEP 4 - GraphRAG retrieval   role=customer
+  Q: Which customers are affected by the recall from VoltCell?
+==============================================================================
+  entity linking: [('voltcell', 'SUP-01')]  -> supplier SUP-01
+  skip edge outside recall window VC-18650-B battery cell -USED_IN-> NovaWatch S (valid 2023-05-01..2025-02-28, window 2025-03-01..2025-06-30)
+  BLOCKED hop PURCHASED (in) from PRD-NovaPhone_12: role 'customer' has no grant for sensitive relationship PURCHASED (2 edge(s) hidden)
+  BLOCKED hop PURCHASED (in) from PRD-NovaPower_20K: role 'customer' has no grant for sensitive relationship PURCHASED (2 edge(s) hidden)
+
+  Evidence paths sent to the LLM:
+    (none)
+
+  4 PURCHASED edges hidden: role 'customer' may not traverse customer personal data.
+
+  Graph-assisted answer (deterministic formatting of graph paths (no LLM)):
+  I don't know based on the available documents. (traversal blocked for role 'customer': PURCHASED x4)
+  Ground truth: Asha Rao, Meera Iyer, Sneha Patil (Rahul's watch uses the new cell; Arjun &
+  Fatima bought before the faulty March-June 2025 batch).
+
+==============================================================================
+STEP 5 - Baseline: vector-only RAG on the same question (starter's original baseline)
+==============================================================================
+  0.422 [NOTICE-RECALL-2025-03] Safety Recall Notice > What customers should do
+  0.378 [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary
+  0.240 [POL-REFUND-v2] Refund Policy > Recalled products
+
+  Vector-only answer (extractive fallback (no LLM)):
+  NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]
+  -> The text says WHICH cell is recalled, but no chunk links cells -> products -> customers.
+
+==============================================================================
+Equivalent Cypher (read-only, parameterised, bounded - what text-to-Cypher should produce)
+==============================================================================
+  MATCH (s:Supplier {id:$supplier})-[:SUPPLIES]->(c:Component)<-[:AFFECTS]-(r:Recall {id:$recall}),
+        (c)-[u:USED_IN]->(p:Product)<-[o:PURCHASED]-(cu:Customer)
+  WHERE (u.valid_to IS NULL OR u.valid_to >= r.window_from) AND u.valid_from <= r.window_to AND o.date >= r.window_from
+  RETURN cu.name, p.name, o.order_id LIMIT 100
+
+  // MH1 (new STOCKED_AT relationship): warehouses currently holding recalled products
+  MATCH (s:Supplier {id:$supplier})-[:SUPPLIES]->(c:Component)<-[:AFFECTS]-(r:Recall {id:$recall}),
+        (c)-[u:USED_IN]->(p:Product)-[st:STOCKED_AT]->(w:Warehouse)
+  WHERE (u.valid_to IS NULL OR u.valid_to >= r.window_from) AND u.valid_from <= r.window_to
+    AND st.valid_from <= date($asOf) AND (st.valid_to IS NULL OR st.valid_to >= date($asOf))
+  RETURN DISTINCT w.id, w.name LIMIT 100
+
+==============================================================================
+STEP 6 - Multi-hop comparison: vector/hybrid baseline (Part A final config) vs graph-assisted retrieval   (as-of 2025-10-01)
+==============================================================================
+  Expected answers were written BY HAND from the CSVs into data/graph/multihop_questions.json BEFORE running this code.
+
+  Vector/hybrid baseline = Part A/B final RAG pipeline: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=glossary | top_n=5 | threshold=0.3685 | answerer=v2 | entity_guard | rerank_plural_fix
+  (offline extractive answerer, no LLM; context tokens = words x 1.3, an ESTIMATE)
+
+----------------------------------------------------------------------------------------------------
+MH1: Which warehouses currently hold stock of products affected by the VoltCell recall?   [role=operations]
+  hand-derived expected answer : ['Bengaluru Hub', 'Delhi Hub']   (must NOT include: ['Pune Hub', 'Bengaluru North Depot', 'Mumbai Hub'])
+     - suppliers.csv: VoltCell Ltd = SUP-01 (aliases Volt Cell Limited, VoltCell, VoltCell Limited)
+     - components.csv: CMP-01 (VC-18650-B) supplier 'Volt Cell Limited' -> SUP-01; CMP-02 (VC-2200) supplier 'VoltCell' -> SUP-01
+     - recall notice: only cell VC-18650-B (CMP-01) is recalled (RCL-2025-03 AFFECTS CMP-01); CMP-02 is not recalled
+     - product_components.csv: CMP-01 used in NovaPhone 12 (BOM-2025-PH12, 2025-01-01..open), NovaPower 20K (BOM-2024-PB20, 2024-06-01..open), NovaWatch S (BOM-2023-WS, ended 2025-02-28 = before recall window -> excluded)
+     - product_warehouses.csv: NovaPhone 12 -> WH-BLR (open) and 'Delhi Warehouse'=WH-DEL (open); NovaPower 20K -> Pune Hub WH-PUN ended 2025-05-31 (excluded) and 'Bangalore Warehouse'=WH-BLR from 2025-06-01 (open)
+     - Result: WH-BLR Bengaluru Hub (NovaPhone 12 + NovaPower 20K), WH-DEL Delhi Hub (NovaPhone 12)
+
+  [1] Vector/hybrid : answer = "I don't know based on the available documents."
+      retrieved docs  : ['NOTICE-RECALL-2025-03 / What customers should do', 'POL-REFUND-v2 / Recalled products', 'NOTICE-RECALL-2025-03 / Summary', 'POL-REFUND-v2 / Standard refunds', 'POL-WARRANTY / Claiming warranty']   gate=abstained_by_threshold
+      correct = False  (all expected entities present: False; forbidden entities present: none; abstained: True)
+      (for fairness: with the abstention gates OFF the same retrieval would answer: 'Stop charging the affected product, and request a free replacement or a full refund from the Orders page. [NOTICE-RECALL-2025-03] NovaMart is recallin')
+
+  [2] Graph-assisted: entity linking = [('voltcell', 'SUP-01')]
+      traversal: bounded (<= 4 hops, <= 50 paths), as-of 2025-10-01, permissions checked on every hop (role=operations); edges expanded=7, hidden by permissions=0, truncated=False
+        audit: skip edge outside recall window VC-18650-B battery cell -USED_IN-> NovaWatch S (valid 2023-05-01..2025-02-28, window 2025-03-01..2025-06-30)
+        audit: skip expired/not-yet-valid edge NovaPower 20K -STOCKED_AT-> Pune Hub (valid 2024-06-01..2025-05-31, as-of 2025-10-01)
+      answer = Warehouses: Bengaluru Hub [WH-BLR] (via NovaPhone 12, NovaPower 20K); Delhi Hub [WH-DEL] (via NovaPhone 12) [KG-PATHS]
+      correct = True  (got ['Bengaluru Hub', 'Delhi Hub'] vs expected ['Bengaluru Hub', 'Delhi Hub'])
+      evidence paths (serialised, with provenance):
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-02-01..open]->(Delhi Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+----------------------------------------------------------------------------------------------------
+MH2: Which customers bought recalled products that are currently stocked at the Bangalore Warehouse?   [role=operations]
+  hand-derived expected answer : ['Asha Rao', 'Meera Iyer', 'Sneha Patil']   (must NOT include: ['Arjun Nair', 'Rahul Verma', 'Fatima Khan', 'Vikram Shah'])
+     - alias: 'Bangalore Warehouse' = WH-BLR (Bengaluru Hub), NOT WH-BLN (Bengaluru North Depot)
+     - products currently at WH-BLR: NovaPhone 12 (since 2025-01-01), NovaPower 20K (since 2025-06-01); both contain recalled CMP-01 inside the recall window
+     - orders.csv: NovaPhone 12 -> ORD-1001 Asha Rao 2025-04-12 (in window, included), ORD-1006 Arjun Nair 2024-12-01 (before recall window, excluded)
+     - orders.csv: NovaPower 20K -> ORD-1003 Meera Iyer 2025-06-18, ORD-1007 Sneha Patil 2025-07-03 (both on/after 2025-03-01, included)
+     - NovaWatch S buyers (Rahul, Fatima) are excluded: its CMP-01 BOM edge expired and it is stocked at WH-BLN not WH-BLR
+     - Result: Asha Rao, Meera Iyer, Sneha Patil
+
+  [1] Vector/hybrid : answer = "I don't know based on the available documents."
+      retrieved docs  : ['POL-REFUND-v2 / Recalled products', 'NOTICE-RECALL-2025-03 / What customers should do', 'POL-REFUND-v2 / Standard refunds', 'POL-WARRANTY / Claiming warranty', 'NOTICE-RECALL-2025-03 / Summary']   gate=abstained_by_entity_guard
+      correct = False  (all expected entities present: False; forbidden entities present: none; abstained: True)
+      (for fairness: with the abstention gates OFF the same retrieval would answer: 'Stop charging the affected product, and request a free replacement or a full refund from the Orders page. [NOTICE-RECALL-2025-03]')
+
+  [2] Graph-assisted: entity linking = [('bangalore warehouse', 'WH-BLR')]
+      traversal: bounded (<= 4 hops, <= 50 paths), as-of 2025-10-01, permissions checked on every hop (role=operations); edges expanded=13, hidden by permissions=0, truncated=False
+        audit: skip edge outside recall window VC-18650-B battery cell -USED_IN-> NovaWatch S (valid 2023-05-01..2025-02-28, window 2025-03-01..2025-06-30)
+        audit: skip PURCHASED edge dated 2024-12-01 (before recall window start 2025-03-01)
+      answer = Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order ORD-1007) [KG-PATHS]
+      correct = True  (got ['Asha Rao', 'Meera Iyer', 'Sneha Patil'] vs expected ['Asha Rao', 'Meera Iyer', 'Sneha Patil'])
+      evidence paths (serialised, with provenance):
+        (VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1001, 2025-04-12..open]-(Asha Rao); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+        (VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1003, 2025-06-18..open]-(Meera Iyer); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+        (VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1007, 2025-07-03..open]-(Sneha Patil); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+----------------------------------------------------------------------------------------------------
+MH3: Which warehouses currently hold products that contain any component supplied by VoltCell Ltd?   [role=operations]
+  hand-derived expected answer : ['Bengaluru Hub', 'Delhi Hub', 'Bengaluru North Depot']   (must NOT include: ['Pune Hub', 'Mumbai Hub'])
+     - VoltCell Ltd (SUP-01) supplies CMP-01 (VC-18650-B) and CMP-02 (VC-2200); no recall filter in this question
+     - components valid on 2025-10-01: CMP-01 in NovaPhone 12 and NovaPower 20K; CMP-02 in NovaWatch S (BOM-2025-WS from 2025-03-01); CMP-01 in NovaWatch S ended 2025-02-28
+     - stocked now: NovaPhone 12 -> WH-BLR, WH-DEL; NovaPower 20K -> WH-BLR (Pune ended 2025-05-31); NovaWatch S -> WH-BLN
+     - NovaBook Air 14 (Mumbai Hub, Delhi Hub) uses BrightPanel and CoreChip components -> not included (Delhi Hub still included through NovaPhone 12)
+     - Result: Bengaluru Hub, Delhi Hub, Bengaluru North Depot
+
+  [1] Vector/hybrid : answer = 'NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]'
+      retrieved docs  : ['NOTICE-RECALL-2025-03 / Summary', 'FAQ-PAYMENTS / UPI payments', 'POL-REFUND-v2 / Recalled products', 'POL-REFUND-v2 / Standard refunds', 'NOTICE-RECALL-2025-03 / What customers should do']   gate=generated
+      correct = False  (all expected entities present: False; forbidden entities present: none; abstained: False)
+      (for fairness: with the abstention gates OFF the same retrieval would answer: 'NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]')
+
+  [2] Graph-assisted: entity linking = [('voltcell ltd', 'SUP-01')]
+      traversal: bounded (<= 4 hops, <= 50 paths), as-of 2025-10-01, permissions checked on every hop (role=operations); edges expanded=9, hidden by permissions=0, truncated=False
+        audit: skip expired/not-yet-valid edge VC-18650-B battery cell -USED_IN-> NovaWatch S (valid 2023-05-01..2025-02-28, as-of 2025-10-01)
+        audit: skip expired/not-yet-valid edge NovaPower 20K -STOCKED_AT-> Pune Hub (valid 2024-06-01..2025-05-31, as-of 2025-10-01)
+      answer = Warehouses: Bengaluru Hub [WH-BLR] (via NovaPhone 12, NovaPower 20K); Bengaluru North Depot [WH-BLN] (via NovaWatch S); Delhi Hub [WH-DEL] (via NovaPhone 12) [KG-PATHS]
+      correct = True  (got ['Bengaluru Hub', 'Bengaluru North Depot', 'Delhi Hub'] vs expected ['Bengaluru Hub', 'Bengaluru North Depot', 'Delhi Hub'])
+      evidence paths (serialised, with provenance):
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub)
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-02-01..open]->(Delhi Hub)
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub)
+        (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-2200 battery cell)-USED_IN[BOM-2025-WS, 2025-03-01..open]->(NovaWatch S)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru North Depot)
+
+====================================================================================================
+C.6 COMPARISON TABLE (6 rows = 3 questions x 2 approaches)
+
+| Question | Approach | Answer | Correct? | Hops | Context tokens (est. words x 1.3) | Evidence / path |
+|:---|:---|:---|:---:|---:|---:|:---|
+| MH1 | Vector/hybrid | I don't know based on the available documents. | No | - | 172 | top-5 chunks: NOTICE-RECALL-2025-03, POL-REFUND-v2, POL-WARRANTY |
+| MH1 | Graph-assisted | Warehouses: Bengaluru Hub [WH-BLR] (via NovaPhone 12, NovaPower 20K); Delhi Hub [WH-DEL] (via NovaPhone 12) [K | Yes | 4 | 62 | 3 paths, e.g. (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03] |
+| MH2 | Vector/hybrid | I don't know based on the available documents. | No | - | 172 | top-5 chunks: NOTICE-RECALL-2025-03, POL-REFUND-v2, POL-WARRANTY |
+| MH2 | Graph-assisted | Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha | Yes | 4 | 66 | 3 paths, e.g. (VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1001, 2025-04-12..open]-(Asha Rao); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03] |
+| MH3 | Vector/hybrid | NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCe | No | - | 182 | top-5 chunks: FAQ-PAYMENTS, NOTICE-RECALL-2025-03, POL-REFUND-v2 |
+| MH3 | Graph-assisted | Warehouses: Bengaluru Hub [WH-BLR] (via NovaPhone 12, NovaPower 20K); Bengaluru North Depot [WH-BLN] (via Nova | Yes | 3 | 43 | 4 paths, e.g. (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub) |
+
+FULL serialised graph evidence per question:
+  MH1:
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-02-01..open]->(Delhi Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+  MH2:
+    (VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1001, 2025-04-12..open]-(Asha Rao); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+    (VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1003, 2025-06-18..open]-(Meera Iyer); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+    (VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub)<-PURCHASED[ORD-1007, 2025-07-03..open]-(Sneha Patil); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+  MH3:
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru Hub)
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-02-01..open]->(Delhi Hub)
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-06-01..open]->(Bengaluru Hub)
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-2200 battery cell)-USED_IN[BOM-2025-WS, 2025-03-01..open]->(NovaWatch S)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru North Depot)
+
+HONEST READING OF THE COMPARISON
+  correct answers: vector/hybrid 0/3, graph-assisted 3/3.
+  The warehouse, bill-of-materials and order facts exist ONLY in structured data (CSV); none of the 13 knowledge-base documents mentions a warehouse
+  or a bill of materials, so no retriever or LLM could answer MH1-MH3 from the text corpus. This is why the baseline fails here; it says nothing
+  about vector retrieval on questions whose evidence IS in text (see the Part A/B questions, where the graph adds nothing).
+  Graph answers cost fewer context tokens only because they are structured; the real price is ontology design, entity resolution and keeping the CSV feeds fresh.
+
+==============================================================================
+STEP 7 - Permission-aware traversal (checked on EVERY hop)
+==============================================================================
+  Policy:  SENSITIVE_EDGES = PURCHASED (customer personal data), STOCKED_AT (internal stock locations)
+    role operations     may traverse sensitive edges: ['PURCHASED', 'STOCKED_AT']
+    role support_agent  may traverse sensitive edges: ['PURCHASED']
+    role customer       may traverse sensitive edges: none
+
+  MH1 warehouses (needs STOCKED_AT): Which warehouses currently hold stock of products affected by the VoltCell recall?
+    role=operations     -> Warehouses: Bengaluru Hub [WH-BLR] (via NovaPhone 12, NovaPower 20K); Delhi Hub [WH-DEL] (via NovaPhone 12) [KG-PATHS]
+    role=support_agent  -> I don't know based on the available documents. (traversal blocked for role 'support_agent': STOCKED_AT x4)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPhone_12: role 'support_agent' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPower_20K: role 'support_agent' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+    role=customer       -> I don't know based on the available documents. (traversal blocked for role 'customer': STOCKED_AT x4)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPhone_12: role 'customer' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPower_20K: role 'customer' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+
+  MH2 customers at Bangalore Warehouse (needs STOCKED_AT + PURCHASED): Which customers bought recalled products that are currently stocked at the Bangalore Warehouse?
+    role=operations     -> Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order ORD-1007) [
+    role=support_agent  -> I don't know based on the available documents. (traversal blocked for role 'support_agent': STOCKED_AT x2)
+        audit: BLOCKED hop STOCKED_AT (in) from WH-BLR: role 'support_agent' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+    role=customer       -> I don't know based on the available documents. (traversal blocked for role 'customer': STOCKED_AT x2)
+        audit: BLOCKED hop STOCKED_AT (in) from WH-BLR: role 'customer' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+
+  Legacy question (customers affected by the VoltCell recall):
+    role=operations     -> Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order O
+    role=support_agent  -> Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order O
+    role=customer       -> I don't know based on the available documents. (traversal blocked for role 'customer': PURCHASED x4)
+
+  WHY PERMISSIONS MUST BE CHECKED AT EVERY HOP, not just on the final answer:
+  MH-P question: 'Which VoltCell-supplied products has Asha Rao purchased?'  The answer nodes are PRODUCTS (public catalogue data), but the
+  path starts with Customer -PURCHASED-> Product, an intermediate hop that is personal data. A guard that only inspects the final node would
+  happily answer and thereby reveal that Asha Rao bought a NovaPhone 12.
+    role=operations   permission check=every_hop  -> Products: NovaPhone 12 [PRD-NovaPhone_12] (via NovaPhone 12) [KG-PATHS]
+    role=customer     permission check=every_hop  -> I don't know based on the available documents. (traversal blocked for role 'customer': PURCHASED x1)
+        audit: BLOCKED hop PURCHASED (out) from CUS-01: role 'customer' has no grant for sensitive relationship PURCHASED (1 edge(s) hidden)
+    role=customer     permission check=final_only -> LEAK -> ['NovaPhone 12'] (the customer role learned Asha Rao's purchase)
+  Evidence serialisation also runs only on paths that survived the per-hop checks, so blocked edges can never appear in the prompt/answer.
+
+==============================================================================
+STEP 8 - Graph failure analysis (fault injection: each safeguard is switched off, the failure is OBSERVED, then the fix is shown)
+==============================================================================
+  Production configuration on MH1-MH3: all 3 answers exactly match the hand-derived expectations (see STEP 6), so NO failure occurred in normal operation.
+  To prove the safeguards are needed, each is disabled below. These are fault-injection runs, not accidents.
+
+[F1] Category : Stale edge
+     Question : Which warehouses currently hold stock of products affected by the VoltCell recall?
+     Expected : ['Bengaluru Hub', 'Delhi Hub']
+     Actual   : ['Bengaluru Hub', 'Bengaluru North Depot', 'Delhi Hub', 'Pune Hub']   <- observed with the safeguard OFF
+     Path     : (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)-STOCKED_AT[WMS-EXPORT-2025-07, 2024-06-01..2025-05-31]->(Pune Hub); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+     Root cause: valid_from/valid_to ignored: NovaPower 20K STOCKED_AT Pune Hub ended 2025-05-31 and CMP-01 USED_IN NovaWatch S ended 2025-02-28
+     Fix      : Traversal.step() filters every edge by as-of date / recall window
+     Result after fix: ['Bengaluru Hub', 'Delhi Hub']
+
+[F2] Category : Over-expansion
+     Question : Which warehouses currently hold stock of products affected by the VoltCell recall?
+     Expected : ['Bengaluru Hub', 'Delhi Hub']
+     Actual   : ['Bengaluru Hub', 'Bengaluru North Depot', 'Delhi Hub']   <- observed with the safeguard OFF
+     Path     : (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-2200 battery cell)-USED_IN[BOM-2025-WS, 2025-03-01..open]->(NovaWatch S)-STOCKED_AT[WMS-EXPORT-2025-07, 2025-01-01..open]->(Bengaluru North Depot)
+     Root cause: traversal followed EVERY component of VoltCell (not only the recalled one): 4 paths instead of 3; VC-2200 (not recalled) pulled in NovaWatch S -> Bengaluru North Depot
+     Fix      : relationship/constraint allow-list: only components reached via AFFECTS; plus hop (<=4) and result (<=50) bounds
+     Result after fix: ['Bengaluru Hub', 'Delhi Hub']
+
+[F3] Category : Wrong merge
+     Question : Which products are stocked at 'Bengaluru North Hub'?
+     Expected : ['NovaWatch S']
+     Actual   : ['NovaPhone 12', 'NovaPower 20K']   <- observed with the safeguard OFF
+     Path     : naive fuzzy match 'Bengaluru North Hub' -> WH-BLR (Bengaluru Hub, similarity 0.81)
+     Root cause: string-similarity auto-merge treated a DIFFERENT warehouse as an alias
+     Fix      : exact alias table + type constraint; unknown mention returns no match + suggestions for human review
+     Result after fix: strict resolve -> None; suggestions [('WH-BLR', 'Bengaluru Hub', 0.67), ('WH-BLN', 'Bengaluru North Depot', 0.5)]
+
+[F4] Category : Hallucinated relationship
+     Question : Which warehouses currently hold products that contain any component supplied by VoltCell Ltd?
+     Expected : ['Bengaluru Hub', 'Delhi Hub', 'Bengaluru North Depot']
+     Actual   : ['Bengaluru Hub', 'Bengaluru North Depot', 'Delhi Hub', 'Mumbai Hub']   <- observed with the safeguard OFF
+     Path     : (VoltCell Ltd)-SUPPLIES[NOTICE-RECALL-2025-03]->(14-inch OLED panel)-USED_IN[BOM-2024-NBA, 2024-01-01..open]->(NovaBook Air 14)-STOCKED_AT[WMS-EXPORT-2025-07, 2024-01-01..open]->(Mumbai Hub)
+     Root cause: ontology-valid but FALSE triple (VoltCell SUPPLIES 14-inch OLED panel, conf 0.55) accepted because cardinality check was off; made Mumbai Hub look like a VoltCell warehouse
+     Fix      : cardinality rule (one supplier per component) at load time + MIN_LLM_CONFIDENCE 0.80 at traversal time
+     Result after fix: ['Bengaluru Hub', 'Bengaluru North Depot', 'Delhi Hub']
+
+[F5] Category : Unauthorised traversal
+     Question : Which VoltCell-supplied products has Asha Rao purchased?  (role=customer)
+     Expected : abstain (PURCHASED edge is personal data)
+     Actual   : ['NovaPhone 12']   <- observed with the safeguard OFF
+     Path     : (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)<-PURCHASED[ORD-1001, 2025-04-12..open]-(Asha Rao)
+     Root cause: permission checked only on the final answer node (Product = public) instead of on every hop (the Customer-PURCHASED->Product hop is personal data)
+     Fix      : Traversal.step() checks the role grant before EVERY relationship expansion
+     Result after fix: I don't know based on the available documents. (traversal blocked for role 'customer': PUR
+
+[F6] Category : Missing entity
+     Question : Which warehouses currently hold stock of products affected by the VoltCell recall?
+     Expected : ['Bengaluru Hub', 'Delhi Hub']
+     Actual   : ['Bengaluru Hub']   <- observed with the safeguard OFF
+     Path     : (no path to Delhi Hub: node absent)
+     Root cause: warehouses.csv lacked WH-DEL, so product_warehouses.csv rows pointing at 'Delhi Warehouse' could not attach; the answer was silently INCOMPLETE
+     Fix      : loader validates every reference and PRINTS/COUNTS unresolved rows (build_problems) so the gap is visible and the run can be failed in CI: product_warehouses.csv line 3: warehouse_ref 'Delhi Warehouse' does not resolve to any Warehouse node - row NOT loaded; product_warehouses.csv line 8: warehouse_ref 'Delhi Hub' does not resolve to any Warehouse node - row NOT loaded
+     Result after fix: after restoring warehouses.csv: ['Bengaluru Hub', 'Delhi Hub']
+
+  Categories NOT observed in the production configuration: all six (Missing entity, Wrong merge, Hallucinated relationship, Stale edge,
+  Over-expansion, Unauthorised traversal) - each appeared only when its safeguard was disabled above. No failure category was invented.

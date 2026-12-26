@@ -1,0 +1,43 @@
+
+==============================================================================
+STEP 4 - GraphRAG retrieval   role=support_agent
+  Q: Which customers are affected by the recall from VoltCell?
+==============================================================================
+  entity linking: [('voltcell', 'SUP-01')]  -> supplier SUP-01
+  skip edge outside recall window VC-18650-B battery cell -USED_IN-> NovaWatch S (valid 2023-05-01..2025-02-28, window 2025-03-01..2025-06-30)
+
+  Evidence paths sent to the LLM:
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2025-PH12, 2025-01-01..open]->(NovaPhone 12)<-PURCHASED[ORD-1001, 2025-04-12..open]-(Asha Rao); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)<-PURCHASED[ORD-1003, 2025-06-18..open]-(Meera Iyer); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+    (VoltCell Ltd)-SUPPLIES[components.csv]->(VC-18650-B battery cell)-USED_IN[BOM-2024-PB20, 2024-06-01..open]->(NovaPower 20K)<-PURCHASED[ORD-1007, 2025-07-03..open]-(Sneha Patil); (VC-18650-B battery cell) is AFFECTED by RCL-2025-03 [NOTICE-RECALL-2025-03]
+
+  Graph-assisted answer (deterministic formatting of graph paths (no LLM)):
+  Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order ORD-1007) [KG-PATHS]
+  Ground truth: Asha Rao, Meera Iyer, Sneha Patil (Rahul's watch uses the new cell; Arjun &
+  Fatima bought before the faulty March-June 2025 batch).
+
+==============================================================================
+STEP 5 - Baseline: vector-only RAG on the same question (starter's original baseline)
+==============================================================================
+  0.422 [NOTICE-RECALL-2025-03] Safety Recall Notice > What customers should do
+  0.378 [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary
+  0.240 [POL-REFUND-v2] Refund Policy > Recalled products
+
+  Vector-only answer (extractive fallback (no LLM)):
+  NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]
+  -> The text says WHICH cell is recalled, but no chunk links cells -> products -> customers.
+
+==============================================================================
+Equivalent Cypher (read-only, parameterised, bounded - what text-to-Cypher should produce)
+==============================================================================
+  MATCH (s:Supplier {id:$supplier})-[:SUPPLIES]->(c:Component)<-[:AFFECTS]-(r:Recall {id:$recall}),
+        (c)-[u:USED_IN]->(p:Product)<-[o:PURCHASED]-(cu:Customer)
+  WHERE (u.valid_to IS NULL OR u.valid_to >= r.window_from) AND u.valid_from <= r.window_to AND o.date >= r.window_from
+  RETURN cu.name, p.name, o.order_id LIMIT 100
+
+  // MH1 (new STOCKED_AT relationship): warehouses currently holding recalled products
+  MATCH (s:Supplier {id:$supplier})-[:SUPPLIES]->(c:Component)<-[:AFFECTS]-(r:Recall {id:$recall}),
+        (c)-[u:USED_IN]->(p:Product)-[st:STOCKED_AT]->(w:Warehouse)
+  WHERE (u.valid_to IS NULL OR u.valid_to >= r.window_from) AND u.valid_from <= r.window_to
+    AND st.valid_from <= date($asOf) AND (st.valid_to IS NULL OR st.valid_to >= date($asOf))
+  RETURN DISTINCT w.id, w.name LIMIT 100

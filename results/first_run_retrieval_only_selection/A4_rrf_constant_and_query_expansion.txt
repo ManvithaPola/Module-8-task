@@ -1,0 +1,60 @@
+A4 - RRF CONSTANT (chosen option 1) with supplementary A4b query expansion OFF vs ON
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=fixed 25/5 | retriever=hybrid | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+A4 (option 1): only rrf_k changes, inside the winning stack.
+
+| A4 RRF constant | Recall@3 | MRR | Answer pass rate | Δ Recall@3 vs baseline | Δ MRR vs baseline |
+|:---|---:|---:|---:|---:|---:|
+| k = 1 | 0.938 | 0.882 | 9/30 | +0.062 | +0.028 |
+| k = 10 | 0.938 | 0.910 | 9/30 | +0.062 | +0.056 |
+| k = 60 | 0.938 | 0.910 | 9/30 | +0.062 | +0.056 |
+| k = 100 | 0.938 | 0.910 | 9/30 | +0.062 | +0.056 |
+
+  >> Retrieved-chunk inspection: RRF k=1 vs k=100  (1 question(s) changed between 'k=1' and 'k=100')
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?   relevant=['POL-REFUND-v2']
+       k=1: recall@3=1.00 mrr=0.33  docs=['FAQ-PAYMENTS', 'POL-EXCHANGE-v1', 'POL-REFUND-v2', 'POL-EMI-v1']
+          0.700  [FAQ-PAYMENTS] part 6                                           | nt is returned to the source account within 7 business days.
+          0.667  [POL-EXCHANGE-v1] part 1                                           | buying a new smartphone or laptop from NovaMart. Tablets and
+          0.667  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+       k=100: recall@3=1.00 mrr=1.00  docs=['POL-REFUND-v2', 'FAQ-PAYMENTS', 'POL-EXCHANGE-v1', 'POL-EMI-v1']
+          0.020  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.020  [FAQ-PAYMENTS] part 6                                           | nt is returned to the source account within 7 business days.
+          0.019  [POL-EXCHANGE-v1] part 1                                           | buying a new smartphone or laptop from NovaMart. Tablets and
+
+WINNER A4 (RRF k): k = 60  (tie -> conventional default 60 preferred)
+
+A4-sensitivity: plain Hybrid (RRF) WITHOUT reranker, only rrf_k changes (is k visible when nothing reorders the pool?)
+| hybrid (no rerank), RRF constant | Recall@3 | MRR |
+|:---|---:|---:|
+| k = 1 | 0.938 | 0.882 |
+| k = 10 | 0.938 | 0.910 |
+| k = 60 | 0.938 | 0.910 |
+| k = 100 | 0.938 | 0.910 |
+
+A4b (supplementary, run after A4): query expansion OFF vs ON (only `query_mode` changes; rrf_k = A4 winner)
+| A4b query expansion | Recall@3 | MRR | Answer pass rate |
+|:---|---:|---:|---:|
+| Expansion OFF (original question only) | 0.938 | 0.910 | 9/30 |
+| Expansion ON (starter multi_query + SYNONYMS) | 0.938 | 0.889 | 8/30 |
+  per-category Recall@3 [off]: {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  per-category Recall@3 [multi]: {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+
+  >> Retrieved-chunk inspection: expansion OFF vs ON  (1 question(s) changed between 'OFF' and 'ON')
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?   relevant=['POL-REFUND-v2']
+       OFF: recall@3=1.00 mrr=1.00  docs=['POL-REFUND-v2', 'FAQ-PAYMENTS', 'POL-EXCHANGE-v1', 'POL-EMI-v1']
+          0.032  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.032  [FAQ-PAYMENTS] part 6                                           | nt is returned to the source account within 7 business days.
+          0.032  [POL-EXCHANGE-v1] part 1                                           | buying a new smartphone or laptop from NovaMart. Tablets and
+       ON: recall@3=1.00 mrr=0.50  docs=['POL-EXCHANGE-v1', 'POL-REFUND-v2', 'FAQ-PAYMENTS', 'POL-SHIP']
+          0.097  [POL-EXCHANGE-v1] part 1                                           | buying a new smartphone or laptop from NovaMart. Tablets and
+          0.096  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.093  [FAQ-PAYMENTS] part 6                                           | nt is returned to the source account within 7 business days.
+
+WINNER A4b (query expansion): off

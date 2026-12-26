@@ -1,0 +1,19 @@
+
+==============================================================================
+NovaMart RAG assistant  |  13 docs, 39 chunks  |  role=hr  |  config=final
+==============================================================================
+  embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+  reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+  settings: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=glossary | top_n=5 | threshold=0.3685 | answerer=v2 | entity_guard | rerank_plural_fix
+
+  Evidence retrieved (score = retriever score):
+     0.731  [HR-LEAVE] Employee Leave Policy > Annual leave  (status=active, access=internal_hr)
+     0.591  [HR-LEAVE] Employee Leave Policy > Sick leave  (status=active, access=internal_hr)
+     0.085  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest  (status=active, access=public)
+     0.059  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  (status=active, access=public)
+     0.051  [POL-SHIP] Shipping Policy > Delivery times  (status=active, access=public)
+  best score 0.880 vs abstention threshold 0.3685  -> generated
+
+  Answer (extractive fallback v2 (no LLM)):
+  Full-time employees receive 24 days of paid annual leave per calendar year. [HR-LEAVE] Up to 8 unused days can be carried forward to the next year. [HR-LEAVE] Employees receive 12 days of paid sick leave. [HR-LEAVE]
+

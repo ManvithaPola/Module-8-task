@@ -1,0 +1,35 @@
+
+==============================================================================
+STEP 3 - Entity resolution: aliases -> ONE canonical node; similar-looking names are NOT merged
+==============================================================================
+  How it works: an explicit alias table (from warehouses.csv `aliases` + the canonical name + the id), exact match after normalisation.
+  add_alias() raises on a collision, so one alias can never silently point at two nodes.
+
+  surface form                resolves tocanonical name
+  'Bengaluru Hub'             WH-BLR    Bengaluru Hub
+  'Bangalore Warehouse'       WH-BLR    Bengaluru Hub
+  'Bengaluru Warehouse'       WH-BLR    Bengaluru Hub
+  'WH-BLR'                    WH-BLR    Bengaluru Hub
+  'bangalore warehouse '      WH-BLR    Bengaluru Hub
+  'Delhi Warehouse'           WH-DEL    Delhi Hub
+  'Bangalore North Depot'     WH-BLN    Bengaluru North Depot
+  'Bengaluru North Depot'     WH-BLN    Bengaluru North Depot
+  'WH-BLN'                    WH-BLN    Bengaluru North Depot
+
+  NON-MERGE (similar-looking, different entities):
+   'Bengaluru Hub' -> WH-BLR   vs   'Bengaluru North Depot' -> WH-BLN   (distinct nodes: True, different warehouse ids, different stock)
+   token similarity of the two names = 0.33 (looks close, still never merged)
+
+  Unknown / ambiguous mentions are NOT guessed; they return no match and (for review) a candidate list:
+   resolve('Bangalore') -> None   suggestions for human review: [('WH-BLR', 'Bengaluru Hub', 0.5), ('WH-BLN', 'Bengaluru North Depot', 0.33)]
+   resolve('Bengaluru North Hub') -> None   suggestions for human review: [('WH-BLR', 'Bengaluru Hub', 0.67), ('WH-BLN', 'Bengaluru North Depot', 0.5)]
+   resolve('Chennai Hub') -> None   suggestions for human review: [('WH-BLR', 'Bengaluru Hub', 0.33), ('WH-PUN', 'Pune Hub', 0.33), ('WH-DEL', 'Delhi Hub', 0.33), ('WH-MUM', 'Mumbai Hub', 0.33)]
+
+  How false merges are prevented: (1) explicit alias table, exact match - no fuzzy auto-merge; (2) canonical ids; (3) type constraint on every
+  resolve() call (a Product name can never resolve to a Warehouse); (4) alias collisions raise an error at load time; (5) similarity only
+  produces suggestions for a human, never an edit to the graph.
+
+  Alias collision guard demo:
+   REJECTED: alias collision: 'Bangalore Warehouse' already belongs to WH-BLR, refusing to also map it to WH-BLN
+
+  Cross-type guard demo: resolve('NovaPhone 12', expected_type='Warehouse') -> None

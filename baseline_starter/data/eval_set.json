@@ -1,0 +1,12 @@
+[
+  {"id": "Q1", "question": "How many days do I have to return a laptop?", "relevant_docs": ["POL-REFUND-v2"], "expected_answer_contains": ["15 days"]},
+  {"id": "Q2", "question": "How long does it take to get my money back after a refund?", "relevant_docs": ["POL-REFUND-v2"], "expected_answer_contains": ["5 business days"]},
+  {"id": "Q3", "question": "Is shipping free for an order of 1200 rupees?", "relevant_docs": ["POL-SHIP"], "expected_answer_contains": ["999"]},
+  {"id": "Q4", "question": "How long is the battery warranty?", "relevant_docs": ["POL-WARRANTY"], "expected_answer_contains": ["6 months"]},
+  {"id": "Q5", "question": "Which supplier made the recalled battery cells?", "relevant_docs": ["NOTICE-RECALL-2025-03"], "expected_answer_contains": ["VoltCell"]},
+  {"id": "Q6", "question": "My power bank is recalled, can I still get a refund after 2 months?", "relevant_docs": ["POL-REFUND-v2", "NOTICE-RECALL-2025-03"], "expected_answer_contains": ["no time limit"]},
+  {"id": "Q7", "question": "How long is the password reset link valid?", "relevant_docs": ["FAQ-SECURITY"], "expected_answer_contains": ["15 minutes"]},
+  {"id": "Q8", "question": "What is the restocking fee on opened electronics?", "relevant_docs": ["POL-REFUND-v2"], "expected_answer_contains": ["10%"]},
+  {"id": "Q9", "question": "Does NovaMart sell gift cards?", "relevant_docs": [], "expected_answer_contains": ["ABSTAIN"]},
+  {"id": "Q10", "question": "How much does express delivery cost?", "relevant_docs": ["POL-SHIP"], "expected_answer_contains": ["149"]}
+]

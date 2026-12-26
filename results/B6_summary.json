@@ -1,0 +1,20 @@
+[
+  {
+    "id": "Q26",
+    "stage": "Answer",
+    "taxonomy": "Unsupported generation",
+    "fixed": true
+  },
+  {
+    "id": "Q25",
+    "stage": "Query",
+    "taxonomy": "Query",
+    "fixed": true
+  },
+  {
+    "id": "Q4",
+    "stage": "Relevance gate",
+    "taxonomy": "Ranking",
+    "fixed": true
+  }
+]

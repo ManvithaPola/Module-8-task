@@ -1,0 +1,46 @@
+{
+  "Baseline: unmodified starter pipeline": {
+    "recall3": 0.875,
+    "mrr": 0.8541666666666666,
+    "pass_rate": 0.5333333333333333,
+    "passed": 16,
+    "abstention_accuracy": 0.8,
+    "unanswerable_abstained": 3,
+    "answerable_wrongly_abstained": 3,
+    "cited_supported": "24/24",
+    "config": "chunking=heading | retriever=hybrid_rerank | cand=6 | rrf_k=60 | query=multi | top_n=3 | threshold=None | answerer=v1"
+  },
+  "Part A winner (answerer v1)": {
+    "recall3": 0.9375,
+    "mrr": 0.9458333333333333,
+    "pass_rate": 0.5333333333333333,
+    "passed": 16,
+    "abstention_accuracy": 0.7333333333333333,
+    "unanswerable_abstained": 3,
+    "answerable_wrongly_abstained": 5,
+    "cited_supported": "22/22",
+    "config": "chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1"
+  },
+  "Part B (answerer v2 + gate)": {
+    "recall3": 0.9375,
+    "mrr": 0.9458333333333333,
+    "pass_rate": 0.7666666666666667,
+    "passed": 23,
+    "abstention_accuracy": 0.8333333333333334,
+    "unanswerable_abstained": 5,
+    "answerable_wrongly_abstained": 4,
+    "cited_supported": "21/21",
+    "config": "chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=0.373 | answerer=v2"
+  },
+  "FINAL (B + B.6 fixes + re-calibrated gate)": {
+    "recall3": 0.9791666666666666,
+    "mrr": 1.0,
+    "pass_rate": 0.9,
+    "passed": 27,
+    "abstention_accuracy": 0.9666666666666667,
+    "unanswerable_abstained": 6,
+    "answerable_wrongly_abstained": 1,
+    "cited_supported": "23/23",
+    "config": "chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=glossary | top_n=5 | threshold=0.3685 | answerer=v2 | entity_guard | rerank_plural_fix"
+  }
+}

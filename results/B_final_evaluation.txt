@@ -1,0 +1,79 @@
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM: anthropic SDK / API key not available)
+Eval    : 30 questions (24 answerable, 6 unanswerable)
+Config  : chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=glossary | top_n=5 | threshold=0.3685 | answerer=v2 | entity_guard | rerank_plural_fix
+
+| Configuration | Recall@3 | MRR | Answer pass rate | Unanswerable abstained ; answerable wrongly abstained | Abstention accuracy | Non-abstained answers fully cited + supported |
+|:---|---:|---:|---:|---:|---:|---:|
+| Baseline: unmodified starter pipeline | 0.875 | 0.854 | 16/30 = 0.533 | 3/6 ; 3/24 | 0.800 | 24/24 |
+| Part A winner (answerer v1) | 0.938 | 0.946 | 16/30 = 0.533 | 3/6 ; 5/24 | 0.733 | 22/22 |
+| Part B (answerer v2 + gate) | 0.938 | 0.946 | 23/30 = 0.767 | 5/6 ; 4/24 | 0.833 | 21/21 |
+| FINAL (B + B.6 fixes + re-calibrated gate) | 0.979 | 1.000 | 27/30 = 0.900 | 6/6 ; 1/24 | 0.967 | 23/23 |
+
+Definitions: Recall@3 / MRR over the 24 answerable questions (doc level); answer pass rate over all 30 questions (unanswerable pass only by abstaining);
+abstention accuracy = (unanswerable that abstained + answerable that did not abstain) / 30.
+
+FINAL per-question:
+  Q1   old_version_trap  gate=generated                   score=0.826  PASS
+       A: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+  Q2   normal            gate=generated                   score=0.369  PASS
+       A: Refunds are paid back to the original payment method within 5 business days. [POL-REFUND-v2]
+  Q3   old_version_trap  gate=generated                   score=0.779  PASS
+       A: Orders above 999 rupees ship free. [POL-SHIP] Orders below 999 rupees pay a flat 49 rupee shipping fee. [POL-SHIP]
+  Q4   normal            gate=generated                   score=0.585  PASS
+       A: Batteries are covered for 6 months. [POL-WARRANTY]
+  Q5   normal            gate=generated                   score=1.040  PASS
+       A: NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]
+  Q6   normal            gate=generated                   score=0.489  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+       A: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+  Q7   normal            gate=generated                   score=0.703  PASS
+       A: Customers can reset their password from the login page using the "Forgot password" link. [FAQ-SECURITY] The reset link expires in 15 minutes. [FAQ-SECURITY]
+  Q8   normal            gate=generated                   score=1.050  PASS
+       A: Opened electronics are charged a 10% restocking fee. [POL-REFUND-v2]
+  Q9   unanswerable      gate=abstained_by_threshold      score=0.368  PASS (abstained)
+       A: I don't know based on the available documents.
+  Q10  old_version_trap  gate=generated                   score=0.751  PASS
+       A: Orders below 999 rupees pay a flat 49 rupee shipping fee. [POL-SHIP] Express delivery costs an extra 149 rupees. [POL-SHIP] Express delivery takes 1 business day in metro
+  Q11  normal            gate=generated                   score=0.552  PASS
+       A: If an EMI order is returned, the processing fee is not refunded. [POL-EMI-v1] Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within
+  Q12  normal            gate=generated                   score=0.483  PASS
+       A: If an EMI order is returned, the processing fee is not refunded. [POL-EMI-v1] EMI is available on orders of 10,000 rupees or more. [POL-EMI-v1] The order must be paid wit
+  Q13  normal            gate=generated                   score=0.772  PASS
+       A: Cash on delivery is available only for orders up to 10,000 rupees. [FAQ-PAYMENTS] COD is not offered for orders above 10,000 rupees. [FAQ-PAYMENTS] A COD handling fee of 
+  Q14  normal            gate=generated                   score=0.646  PASS
+       A: Exchange value is a percentage of the original purchase price of the old device: 50% if the device is under 12 months old, 30% if it is 12 to 24 months old, and 10% if it
+  Q15  normal            gate=generated                   score=0.512  PASS
+       A: Customers can choose a tenure of 3, 6, 9 or 12 months. [POL-EMI-v1] No-cost EMI (0% interest) is offered for the 3 month and 6 month tenures. [POL-EMI-v1] The 9 month and
+  Q16  normal            gate=generated                   score=1.100  PASS
+       A: If an EMI order is returned, the processing fee is not refunded. [POL-EMI-v1] A one-time processing fee of 199 rupees is charged on every EMI order. [POL-EMI-v1]
+  Q17  old_version_trap  gate=generated                   score=0.562  PASS
+       A: If a parcel is marked delivered but not received, raise a ticket within 48 hours. [POL-SHIP]
+  Q18  old_version_trap  gate=generated                   score=0.900  PASS
+       A: Standard delivery takes 3 to 5 business days. [POL-SHIP] Express delivery takes 1 business day in metro cities. [POL-SHIP] Customers may return most products within 30 da
+  Q19  exact_identifier  gate=generated                   score=0.847  PASS
+       A: NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]
+  Q20  exact_identifier  gate=generated                   score=0.535  PASS
+       A: Price: 2,199 rupees. [CAT-PRODUCTS] Orders below 999 rupees pay a flat 49 rupee shipping fee. [POL-SHIP] Express delivery costs an extra 149 rupees. [POL-SHIP]
+  Q21  exact_identifier  gate=generated                   score=1.133  PASS
+       A: Price: 6,499 rupees. [CAT-PRODUCTS]
+  Q22  paraphrase        gate=generated                   score=0.409  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+       A: Customers can exchange an old smartphone or laptop when buying a new smartphone or laptop from NovaMart. [POL-EXCHANGE-v1] Electronics (laptops, phones, tablets, power ba
+  Q23  paraphrase        gate=abstained_by_threshold      score=0.155  FAIL - UNNECESSARY ABSTENTION (right evidence retrieved; gate / answerer refused)
+       A: I don't know based on the available documents.
+  Q24  paraphrase        gate=generated                   score=0.411  PASS
+       A: If money is debited but the order is not confirmed, the amount is returned to the source account within 7 business days. [FAQ-PAYMENTS]
+  Q25  paraphrase        gate=generated                   score=0.644  PASS
+       A: COD is not offered for orders above 10,000 rupees. [FAQ-PAYMENTS] A COD handling fee of 40 rupees applies to every COD order. [FAQ-PAYMENTS] NovaMart accepts UPI, credit 
+  Q26  unanswerable      gate=abstained_by_entity_guard   score=0.581  PASS (abstained)
+       A: I don't know based on the available documents.
+  Q27  unanswerable      gate=abstained_by_threshold      score=0.240  PASS (abstained)
+       A: I don't know based on the available documents.
+  Q28  unanswerable      gate=abstained_by_threshold      score=0.233  PASS (abstained)
+       A: I don't know based on the available documents.
+  Q29  unanswerable      gate=abstained_by_threshold      score=0.353  PASS (abstained)
+       A: I don't know based on the available documents.
+  Q30  unanswerable      gate=abstained_by_entity_guard   score=0.042  PASS (abstained)
+       A: I don't know based on the available documents.
+
+FINAL answer pass rate by category: {"old_version_trap": 1.0, "normal": 0.92, "unanswerable": 1.0, "exact_identifier": 1.0, "paraphrase": 0.5}

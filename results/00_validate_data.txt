@@ -1,0 +1,31 @@
+PASS  all 13 knowledge-base documents have the 7 front-matter fields, valid dates/status, unique ids 
+PASS  all 8 original documents retained
+PASS  at least 4 new documents (5): ['POL-EMI-v1', 'POL-EXCHANGE-v1', 'FAQ-PAYMENTS', 'POL-SHIP-v2', 'INT-SUPPORT-PLAYBOOK']
+PASS  at least one NEW document is status=superseded
+PASS  every new document has all 7 required fields
+PASS  every new document uses '##' headings
+PASS  evaluation ids are unique
+PASS  at least 20 evaluation questions (30)
+PASS  original Q1-Q10 retained
+PASS  every question has the required schema fields
+      category counts: {'old_version_trap': 5, 'normal': 12, 'unanswerable': 6, 'exact_identifier': 3, 'paraphrase': 4}
+PASS  paraphrase >= 3 (4)
+PASS  exact_identifier >= 2 (3)
+PASS  old_version_trap >= 2 (5)
+PASS  unanswerable >= 3 (6)
+PASS  every relevant_docs id exists in the knowledge base
+PASS  unanswerable questions: relevant_docs=[] and ['ABSTAIN']
+PASS  every answerable question names at least one relevant document
+PASS  every expected phrase occurs in its relevant document(s) (so the question IS answerable from them) 
+PASS  no evaluation question lists a superseded document as relevant
+PASS  the expected phrase of an old_version_trap question does NOT occur in any superseded document (the trap is real)
+PASS  original graph CSV retained: components.csv
+PASS  original graph CSV retained: orders.csv
+PASS  original graph CSV retained: product_components.csv
+PASS  original graph CSV retained: suppliers.csv
+PASS  new graph CSV warehouses.csv: 5 rows, has a 'source' column
+PASS  new graph CSV product_warehouses.csv: 7 rows, has a 'source' column
+PASS  product_warehouses.csv has temporal fields and at least one expired edge
+PASS  fixture rows are labelled data_origin=synthetic
+
+ALL CHECKS PASSED

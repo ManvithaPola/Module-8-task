@@ -1,0 +1,109 @@
+
+==============================================================================
+PART 1 - RETRIEVAL QUALITY  (Recall@3, MRR on 24 answerable questions)
+==============================================================================
+chunking    retriever           Recall@3     MRR
+fixed       dense only              0.94    0.90
+fixed       BM25 only               0.90    0.86
+fixed       hybrid (RRF)            0.94    0.91
+fixed       hybrid + rerank         0.90    0.84
+heading     dense only              0.94    0.95
+heading     BM25 only               0.90    0.88
+heading     hybrid (RRF)            0.94    0.91
+heading     hybrid + rerank         0.85    0.85
+
+==============================================================================
+PART 2 - ANSWER QUALITY + FAILURE ATTRIBUTION (full pipeline from Demo 4)
+==============================================================================
+Q1   PASS
+     Q: How many days do I have to return a laptop?
+     A: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+Q2   PASS
+     Q: How long does it take to get my money back after a refund?
+     A: Refunds are paid back to the original payment method within 5 business days. [POL-REFUND-v2]
+Q3   PASS
+     Q: Is shipping free for an order of 1200 rupees?
+     A: Orders above 999 rupees ship free. [POL-SHIP]
+Q4   FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: How long is the battery warranty?
+     A: Customers claim warranty through the Orders page by selecting "Report a problem". [POL-WARRANTY]
+Q5   PASS
+     Q: Which supplier made the recalled battery cells?
+     A: NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03
+Q6   FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: My power bank is recalled, can I still get a refund after 2 months?
+     A: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+Q7   FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: How long is the password reset link valid?
+     A: Customers can reset their password from the login page using the "Forgot password" link. [FAQ-SECURITY]
+Q8   PASS
+     Q: What is the restocking fee on opened electronics?
+     A: Opened electronics are charged a 10% restocking fee. [POL-REFUND-v2]
+Q9   FAIL - answered an unanswerable question (unsupported generation)
+     Q: Does NovaMart sell gift cards?
+     A: NovaMart accepts UPI, credit cards, debit cards, net banking and cash on delivery (COD). [FAQ-PAYMENTS]
+Q10  PASS
+     Q: How much does express delivery cost?
+     A: Express delivery costs an extra 149 rupees. [POL-SHIP]
+Q11  FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+     Q: Can I pay for a phone in monthly instalments?
+     A: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+Q12  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: What is the minimum order value for EMI?
+     A: The exchange value is applied as a discount on the new order. [POL-EXCHANGE-v1]
+Q13  PASS
+     Q: Is cash on delivery available for a 12,000 rupee order?
+     A: Cash on delivery is available only for orders up to 10,000 rupees. [FAQ-PAYMENTS]
+Q14  PASS
+     Q: How is the exchange value of my old phone calculated?
+     A: Exchange value is a percentage of the original purchase price of the old device: 50% if the device is under 12 months old, 30% if it is 12 t
+Q15  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: What is the longest EMI tenure I can pick?
+     A: No-cost EMI (0% interest) is offered for the 3 month and 6 month tenures. [POL-EMI-v1]
+Q16  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: What is the processing fee on an EMI order?
+     A: If an EMI order is returned, the processing fee is not refunded. [POL-EMI-v1]
+Q17  PASS
+     Q: How long do I have to report a parcel that was marked delivered but never arrived?
+     A: If a parcel is marked delivered but not received, raise a ticket within 48 hours. [POL-SHIP]
+Q18  PASS
+     Q: How many business days does standard delivery take?
+     A: Standard delivery takes 3 to 5 business days. [POL-SHIP]
+Q19  PASS
+     Q: Who manufactures the VC-18650-B cell?
+     A: NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03
+Q20  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: How much does the NovaPower 20K cost?
+     A: I don't know based on the available documents.
+Q21  PASS
+     Q: What is the price of the NovaWatch S?
+     A: Price: 6,499 rupees. [CAT-PRODUCTS]
+Q22  FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+     Q: What do I get for trading in my used smartphone?
+     A: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+Q23  FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+     Q: Can I settle a purchase in smaller monthly chunks instead of paying at once?
+     A: I don't know based on the available documents.
+Q24  PASS
+     Q: My account was charged but the order never went through, when will the money be reversed?
+     A: If money is debited but the order is not confirmed, the amount is returned to the source account within 7 business days. [FAQ-PAYMENTS]
+Q25  FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+     Q: Is there an extra charge for paying with banknotes at my doorstep?
+     A: I don't know based on the available documents.
+Q26  FAIL - answered an unanswerable question (unsupported generation)
+     Q: Do you deliver to Nepal?
+     A: If a parcel is marked delivered but not received, raise a ticket within 48 hours. [POL-SHIP]
+Q27  PASS (abstained)
+     Q: How many days of annual leave do employees get?
+     A: I don't know based on the available documents.
+Q28  PASS (abstained)
+     Q: Up to what amount can a support agent approve as a goodwill credit?
+     A: I don't know based on the available documents.
+Q29  PASS (abstained)
+     Q: Does NovaMart offer a student discount?
+     A: I don't know based on the available documents.
+Q30  FAIL - answered an unanswerable question (unsupported generation)
+     Q: What is the price of the NovaTab 10?
+     A: Price: 24,999 rupees. [CAT-PRODUCTS]
+
+Answer pass rate: 16/30   (engine: extractive fallback (no LLM))

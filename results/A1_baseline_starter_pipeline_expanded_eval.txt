@@ -1,0 +1,44 @@
+BASELINE = starter 04_end_to_end pipeline (STARTER_CONFIG) measured on the expanded corpus + eval set
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+BASELINE config: chunking=heading | retriever=hybrid_rerank | cand=6 | rrf_k=60 | query=multi | top_n=3 | threshold=None | answerer=v1
+Recall@3 = 0.875   MRR = 0.854   (n=24 answerable)
+Answer pass rate = 16/30 = 0.533
+
+Per-question (baseline):
+  Q1   old_version_trap  PASS
+  Q2   normal            PASS
+  Q3   old_version_trap  PASS
+  Q4   normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q5   normal            PASS
+  Q6   normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q7   normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q8   normal            PASS
+  Q9   unanswerable      FAIL - answered an unanswerable question (unsupported generation)
+  Q10  old_version_trap  PASS
+  Q11  normal            FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+  Q12  normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q13  normal            PASS
+  Q14  normal            PASS
+  Q15  normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q16  normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q17  old_version_trap  PASS
+  Q18  old_version_trap  PASS
+  Q19  exact_identifier  PASS
+  Q20  exact_identifier  FAIL - UNNECESSARY ABSTENTION (right evidence retrieved; gate / answerer refused)
+  Q21  exact_identifier  PASS
+  Q22  paraphrase        FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q23  paraphrase        FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+  Q24  paraphrase        PASS
+  Q25  paraphrase        FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+  Q26  unanswerable      FAIL - answered an unanswerable question (unsupported generation)
+  Q27  unanswerable      PASS (abstained)
+  Q28  unanswerable      PASS (abstained)
+  Q29  unanswerable      PASS (abstained)
+  Q30  unanswerable      FAIL - answered an unanswerable question (unsupported generation)
+
+Answer pass rate by category: {"old_version_trap": 1.0, "normal": 0.42, "unanswerable": 0.5, "exact_identifier": 0.67, "paraphrase": 0.25}

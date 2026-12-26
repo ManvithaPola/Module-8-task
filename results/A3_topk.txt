@@ -1,0 +1,80 @@
+A3 - NUMBER OF CHUNKS PASSED TO THE LLM / CONTEXT (only `top_n` changes; candidate depth stays 8)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+| A3 top-k to LLM | Recall@K | MRR | Answer pass rate | Answerable passed | Unanswerable abstained | Avg context words (~tokens x1.3) | Context precision |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| top-k = 1 | 0.896 | 0.917 | 16/30 = 0.533 | 11/24 | 5/6 | 30 (~39) | 0.92 |
+| top-k = 3 | 0.938 | 0.938 | 16/30 = 0.533 | 13/24 | 3/6 | 88 (~114) | 0.61 |
+| top-k = 5 | 0.979 | 0.946 | 16/30 = 0.533 | 13/24 | 3/6 | 150 (~195) | 0.46 |
+| top-k = 8 | 1.000 | 0.946 | 16/30 = 0.533 | 13/24 | 3/6 | 239 (~310) | 0.34 |
+
+Context precision = share of the chunks passed to the generator that belong to a relevant document (answerable questions only).
+Recall@K here is computed on the top-K CHUNKS (what the LLM receives), not on K documents.
+
+Per-question PASS/FAIL by top-k:
+  id    k=1  k=3  k=5  k=8
+  Q1    FAIL   PASS   PASS   PASS 
+  Q2    PASS   PASS   PASS   PASS 
+  Q3    PASS   PASS   PASS   PASS 
+  Q4    FAIL   FAIL   FAIL   FAIL 
+  Q5    PASS   PASS   PASS   PASS 
+  Q6    FAIL   FAIL   FAIL   FAIL 
+  Q7    FAIL   FAIL   FAIL   FAIL 
+  Q8    PASS   PASS   PASS   PASS 
+  Q9    PASS   FAIL   FAIL   FAIL 
+  Q10   FAIL   PASS   PASS   PASS 
+  Q11   FAIL   FAIL   FAIL   FAIL 
+  Q12   FAIL   FAIL   FAIL   FAIL 
+  Q13   PASS   PASS   PASS   PASS 
+  Q14   PASS   PASS   PASS   PASS 
+  Q15   FAIL   FAIL   FAIL   FAIL 
+  Q16   FAIL   FAIL   FAIL   FAIL 
+  Q17   PASS   PASS   PASS   PASS 
+  Q18   PASS   PASS   PASS   PASS 
+  Q19   PASS   PASS   PASS   PASS 
+  Q20   FAIL   FAIL   FAIL   FAIL 
+  Q21   PASS   PASS   PASS   PASS 
+  Q22   FAIL   FAIL   FAIL   FAIL 
+  Q23   FAIL   FAIL   FAIL   FAIL 
+  Q24   PASS   PASS   PASS   PASS 
+  Q25   FAIL   FAIL   FAIL   FAIL 
+  Q26   PASS   FAIL   FAIL   FAIL 
+  Q27   PASS   PASS   PASS   PASS 
+  Q28   PASS   PASS   PASS   PASS 
+  Q29   PASS   PASS   PASS   PASS 
+  Q30   FAIL   FAIL   FAIL   FAIL 
+
+  >> Answers that changed between k=1 and k=3: 4
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?  relevant=['POL-REFUND-v2']
+       k=1: FAIL  answer: I don't know based on the available documents.
+           0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+       k=3: PASS  answer: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delive
+           0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+           0.250  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+           0.241  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+
+     Q9 (unanswerable): Does NovaMart sell gift cards?  relevant=[]
+       k=1: PASS  answer: I don't know based on the available documents.
+           0.258  [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary                   | red between March and June 2025 may overheat while charging.
+       k=3: FAIL  answer: NovaMart accepts UPI, credit cards, debit cards, net banking and cash on delivery (COD). [FAQ-PAYMENTS]
+           0.258  [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary                   | red between March and June 2025 may overheat while charging.
+           0.251  [FAQ-PAYMENTS] Payment Methods FAQ > Accepted payment methods   | n delivery (COD). Digital wallet payments are not supported.
+           0.197  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+
+     Q10 (old_version_trap): How much does express delivery cost?  relevant=['POL-SHIP']
+       k=1: FAIL  answer: I don't know based on the available documents.
+           0.408  [POL-SHIP] Shipping Policy > Delivery times                 | days. Express delivery takes 1 business day in metro cities.
+       k=3: PASS  answer: Express delivery costs an extra 149 rupees. [POL-SHIP]
+           0.408  [POL-SHIP] Shipping Policy > Delivery times                 | days. Express delivery takes 1 business day in metro cities.
+           0.243  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+           0.166  [FAQ-PAYMENTS] Payment Methods FAQ > Cash on delivery limits    |  A COD handling fee of 40 rupees applies to every COD order.
+
+  >> Answers that changed between k=3 and k=8: 0
+
+WINNER A3: top-k = 5  (tie broken toward the smaller / cheaper context)

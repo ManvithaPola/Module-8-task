@@ -1,0 +1,44 @@
+A1 - CHUNKING STRATEGY (only `chunking` / size / overlap change)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Hypothesis: see results/A_hypotheses_written_before_running.md (heading >= fixed 25/5 >= fixed 25/0)
+
+| A1 chunking setting | #chunks | Recall@3 | MRR | Δ Recall@3 vs baseline | Δ MRR vs baseline |
+|:---|---:|---:|---:|---:|---:|
+| Fixed 25 / 0 | 47 | 0.896 | 0.816 | +0.021 | -0.038 |
+| Fixed 25 / 5 | 56 | 0.896 | 0.837 | +0.021 | -0.017 |
+| Heading | 39 | 0.854 | 0.854 | -0.021 | +0.000 |
+
+(baseline = starter pipeline: Recall@3 0.875, MRR 0.854)
+
+Per-category Recall@3:
+  Fixed 25 / 0  {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Fixed 25 / 5  {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Heading       {"old_version_trap": 1.0, "normal": 0.88, "exact_identifier": 1.0, "paraphrase": 0.5}
+
+  >> Retrieved-chunk inspection: worst vs winning chunking  (2 question(s) changed between 'Heading' and 'Fixed 25 / 5')
+
+     Q6 (normal): My power bank is recalled, can I still get a refund after 2 months?   relevant=['POL-REFUND-v2', 'NOTICE-RECALL-2025-03']
+       Heading: recall@3=0.50 mrr=1.00  docs=['POL-REFUND-v2', 'CAT-PRODUCTS', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          0.574  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.464  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPower 20K           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.210  [POL-REFUND-v2] Refund Policy > Recalled products                | for a full refund, with no time limit and no restocking fee.
+       Fixed 25 / 5: recall@3=0.50 mrr=0.50  docs=['CAT-PRODUCTS', 'POL-REFUND-v2', 'POL-EMI-v1']
+          0.484  [CAT-PRODUCTS] part 4                                           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.484  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.271  [POL-REFUND-v2] part 5                                           | for a full refund, with no time limit and no restocking fee.
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Heading: recall@3=0.00 mrr=0.25  docs=['POL-REFUND-v2', 'POL-SHIP', 'FAQ-SECURITY', 'POL-EMI-v1']
+          0.509  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.273  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          0.195  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+       Fixed 25 / 5: recall@3=1.00 mrr=0.33  docs=['POL-REFUND-v2', 'POL-SHIP', 'POL-EMI-v1', 'FAQ-SECURITY']
+          0.510  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.291  [POL-SHIP] part 2                                           | 99 rupees pay a flat 49 rupee shipping fee. Express delivery
+          0.219  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+
+WINNER A1: Fixed 25 / 5

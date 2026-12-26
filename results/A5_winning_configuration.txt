@@ -1,0 +1,10 @@
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+WINNING CONFIGURATION (selected sequentially A1 -> A2 -> A3 -> A4/A4b):
+  chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+  Recall@3 = 0.938   MRR = 0.946   answer pass rate (starter answerer, no threshold) = 16/30
+  Baseline (starter pipeline): Recall@3 = 0.875   MRR = 0.854   answer pass rate = 16/30

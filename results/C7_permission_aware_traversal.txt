@@ -1,0 +1,39 @@
+
+==============================================================================
+STEP 7 - Permission-aware traversal (checked on EVERY hop)
+==============================================================================
+  Policy:  SENSITIVE_EDGES = PURCHASED (customer personal data), STOCKED_AT (internal stock locations)
+    role operations     may traverse sensitive edges: ['PURCHASED', 'STOCKED_AT']
+    role support_agent  may traverse sensitive edges: ['PURCHASED']
+    role customer       may traverse sensitive edges: none
+
+  MH1 warehouses (needs STOCKED_AT): Which warehouses currently hold stock of products affected by the VoltCell recall?
+    role=operations     -> Warehouses: Bengaluru Hub [WH-BLR] (via NovaPhone 12, NovaPower 20K); Delhi Hub [WH-DEL] (via NovaPhone 12) [KG-PATHS]
+    role=support_agent  -> I don't know based on the available documents. (traversal blocked for role 'support_agent': STOCKED_AT x4)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPhone_12: role 'support_agent' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPower_20K: role 'support_agent' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+    role=customer       -> I don't know based on the available documents. (traversal blocked for role 'customer': STOCKED_AT x4)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPhone_12: role 'customer' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+        audit: BLOCKED hop STOCKED_AT (out) from PRD-NovaPower_20K: role 'customer' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+
+  MH2 customers at Bangalore Warehouse (needs STOCKED_AT + PURCHASED): Which customers bought recalled products that are currently stocked at the Bangalore Warehouse?
+    role=operations     -> Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order ORD-1007) [
+    role=support_agent  -> I don't know based on the available documents. (traversal blocked for role 'support_agent': STOCKED_AT x2)
+        audit: BLOCKED hop STOCKED_AT (in) from WH-BLR: role 'support_agent' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+    role=customer       -> I don't know based on the available documents. (traversal blocked for role 'customer': STOCKED_AT x2)
+        audit: BLOCKED hop STOCKED_AT (in) from WH-BLR: role 'customer' has no grant for sensitive relationship STOCKED_AT (2 edge(s) hidden)
+
+  Legacy question (customers affected by the VoltCell recall):
+    role=operations     -> Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order O
+    role=support_agent  -> Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order O
+    role=customer       -> I don't know based on the available documents. (traversal blocked for role 'customer': PURCHASED x4)
+
+  WHY PERMISSIONS MUST BE CHECKED AT EVERY HOP, not just on the final answer:
+  MH-P question: 'Which VoltCell-supplied products has Asha Rao purchased?'  The answer nodes are PRODUCTS (public catalogue data), but the
+  path starts with Customer -PURCHASED-> Product, an intermediate hop that is personal data. A guard that only inspects the final node would
+  happily answer and thereby reveal that Asha Rao bought a NovaPhone 12.
+    role=operations   permission check=every_hop  -> Products: NovaPhone 12 [PRD-NovaPhone_12] (via NovaPhone 12) [KG-PATHS]
+    role=customer     permission check=every_hop  -> I don't know based on the available documents. (traversal blocked for role 'customer': PURCHASED x1)
+        audit: BLOCKED hop PURCHASED (out) from CUS-01: role 'customer' has no grant for sensitive relationship PURCHASED (1 edge(s) hidden)
+    role=customer     permission check=final_only -> LEAK -> ['NovaPhone 12'] (the customer role learned Asha Rao's purchase)
+  Evidence serialisation also runs only on paths that survived the per-hop checks, so blocked edges can never appear in the prompt/answer.

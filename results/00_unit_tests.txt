@@ -1,0 +1,18 @@
+test_aliases_share_one_node_and_lookalike_not_merged (test_module8.TestGraph.test_aliases_share_one_node_and_lookalike_not_merged) ... ok
+test_invalid_triple_rejected_and_printed (test_module8.TestGraph.test_invalid_triple_rejected_and_printed) ... ok
+test_legacy_default_role_still_answers (test_module8.TestGraph.test_legacy_default_role_still_answers) ... ok
+test_multihop_answers_match_hand_derived (test_module8.TestGraph.test_multihop_answers_match_hand_derived) ... ok
+test_permissions_block_customer_role (test_module8.TestGraph.test_permissions_block_customer_role) ... ok
+test_access_filter_before_retrieval (test_module8.TestRetrievalAndGeneration.test_access_filter_before_retrieval) ... ok
+test_answers_are_cited_and_supported (test_module8.TestRetrievalAndGeneration.test_answers_are_cited_and_supported) ... ok
+test_every_unanswerable_abstains_in_final_config (test_module8.TestRetrievalAndGeneration.test_every_unanswerable_abstains_in_final_config) ... ok
+test_exact_abstention_string (test_module8.TestRetrievalAndGeneration.test_exact_abstention_string) ... ok
+test_final_beats_baseline (test_module8.TestRetrievalAndGeneration.test_final_beats_baseline) ... ok
+test_no_threshold_variant_still_runs (test_module8.TestRetrievalAndGeneration.test_no_threshold_variant_still_runs) ... ok
+test_prompt_injection_redacted (test_module8.TestRetrievalAndGeneration.test_prompt_injection_redacted) ... ok
+test_superseded_never_retrieved (test_module8.TestRetrievalAndGeneration.test_superseded_never_retrieved) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.522s
+
+OK

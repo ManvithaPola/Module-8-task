@@ -1,0 +1,4 @@
+﻿# No installation is required: everything runs on the Python standard library (Python 3.10+).
+# Optional upgrades (picked up automatically by rag_utils.py; numbers will change and thresholds must be re-calibrated):
+# sentence-transformers
+# anthropic

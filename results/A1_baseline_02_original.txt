@@ -1,0 +1,27 @@
+
+==============================================================================
+A) No retrieval - the model only has its training data
+==============================================================================
+  (No LLM configured - showing a typical answer from a model WITHOUT our documents)
+  LLM says: "Most retailers allow returns within 30 days of purchase."
+  Problem: NovaMart's ACTIVE policy is 15 days for electronics. The model cannot know
+  private, recent or company-specific facts. It sounds confident anyway.
+
+==============================================================================
+B) Stuff everything into the prompt
+==============================================================================
+  8 documents ~ 677 tokens -> fits today.
+  A real company: 80,000 documents ~ 6,773,000 tokens -> does NOT fit, costs a lot,
+  is slow, and mixes the OLD 30-day policy with the NEW 15-day policy (conflict!).
+
+==============================================================================
+C) RAG - retrieve only what matters, then answer with citations
+==============================================================================
+  retrieved: POL-REFUND-v2    Refund Policy > Electronics
+  retrieved: POL-REFUND-v2    Refund Policy > Standard refunds
+  retrieved: CAT-PRODUCTS     Product Catalogue 2025 > NovaBook Air 14
+
+  Answer (extractive fallback (no LLM)):
+  Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. [POL-REFUND-v2]
+
+  Prompt size: ~104 tokens instead of 677

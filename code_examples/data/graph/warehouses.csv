@@ -1,0 +1,6 @@
+warehouse_id,name,aliases,city,source,data_origin
+WH-BLR,Bengaluru Hub,Bangalore Warehouse|Bengaluru Warehouse|WH-BLR,Bengaluru,WMS-MASTER-2025-07,synthetic
+WH-BLN,Bengaluru North Depot,Bangalore North Depot|WH-BLN,Bengaluru,WMS-MASTER-2025-07,synthetic
+WH-PUN,Pune Hub,Pune Warehouse|WH-PUN,Pune,WMS-MASTER-2025-07,synthetic
+WH-DEL,Delhi Hub,Delhi Warehouse|WH-DEL,Delhi,WMS-MASTER-2025-07,synthetic
+WH-MUM,Mumbai Hub,Mumbai Warehouse|WH-MUM,Mumbai,WMS-MASTER-2025-07,synthetic

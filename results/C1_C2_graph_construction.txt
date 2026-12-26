@@ -1,0 +1,29 @@
+
+==============================================================================
+STEP 0 - Ontology (Part C extends it with Warehouse + STOCKED_AT)
+==============================================================================
+  (Supplier)-[SUPPLIES]->(Component)
+  (Component)-[USED_IN]->(Product)
+  (Customer)-[PURCHASED]->(Product)
+  (Recall)-[AFFECTS]->(Component)
+  (Product)-[STOCKED_AT]->(Warehouse)   <- NEW
+  sensitive relationships (permission-gated): ['PURCHASED', 'STOCKED_AT']
+  role grants: operations: ['PURCHASED', 'STOCKED_AT']; support_agent: ['PURCHASED']; customer: none
+  bounds: max 4 hops, max 50 paths; LLM-extracted edges need confidence >= 0.8; as-of date 2025-10-01
+
+==============================================================================
+STEP 1 - Deterministic construction from structured master data (CSV, no LLM)
+==============================================================================
+  CSVs: suppliers, components, product_components, orders  (original)  +  warehouses, product_warehouses  (NEW, synthetic fixtures)
+  entity resolution: 'Volt Cell Limited' -> SUP-01 (VoltCell Ltd)
+  entity resolution: 'VoltCell' -> SUP-01 (VoltCell Ltd)
+  entity resolution: 'BrightPanel Co' -> SUP-02 (BrightPanel Co)
+  entity resolution: 'CoreChip' -> SUP-03 (CoreChip Semiconductors)
+  entity resolution: warehouse_ref 'WH-BLR' -> WH-BLR (Bengaluru Hub)
+  entity resolution: warehouse_ref 'Delhi Warehouse' -> WH-DEL (Delhi Hub)
+  entity resolution: warehouse_ref 'Bangalore Warehouse' -> WH-BLR (Bengaluru Hub)
+  graph: 24 nodes, 24 edges; row-level problems: 0
+  nodes by type: Component=4, Customer=7, Product=4, Recall=1, Supplier=3, Warehouse=5
+  edges by relationship: PURCHASED=7, STOCKED_AT=7, SUPPLIES=4, USED_IN=6
+  construction pipeline: CSV row -> resolve every reference through the alias table -> ontology check (types) -> cardinality check ->
+      temporal sanity check -> add edge WITH source + validity; any failing row is printed and counted, never silently skipped.

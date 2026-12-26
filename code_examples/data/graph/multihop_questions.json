@@ -1,0 +1,56 @@
+{
+  "_note": "Expected answers were derived BY HAND from the CSV files (suppliers, components, product_components, orders, warehouses, product_warehouses) BEFORE the graph code was run. as_of = 2025-10-01. Recall window = 2025-03-01..2025-06-30 (06_knowledge_graph_rag.py RCL-2025-03).",
+  "as_of": "2025-10-01",
+  "questions": [
+    {
+      "id": "MH1",
+      "question": "Which warehouses currently hold stock of products affected by the VoltCell recall?",
+      "role": "operations",
+      "expected": ["Bengaluru Hub", "Delhi Hub"],
+      "must_not_include": ["Pune Hub", "Bengaluru North Depot", "Mumbai Hub"],
+      "manual_derivation": [
+        "suppliers.csv: VoltCell Ltd = SUP-01 (aliases Volt Cell Limited, VoltCell, VoltCell Limited)",
+        "components.csv: CMP-01 (VC-18650-B) supplier 'Volt Cell Limited' -> SUP-01; CMP-02 (VC-2200) supplier 'VoltCell' -> SUP-01",
+        "recall notice: only cell VC-18650-B (CMP-01) is recalled (RCL-2025-03 AFFECTS CMP-01); CMP-02 is not recalled",
+        "product_components.csv: CMP-01 used in NovaPhone 12 (BOM-2025-PH12, 2025-01-01..open), NovaPower 20K (BOM-2024-PB20, 2024-06-01..open), NovaWatch S (BOM-2023-WS, ended 2025-02-28 = before recall window -> excluded)",
+        "product_warehouses.csv: NovaPhone 12 -> WH-BLR (open) and 'Delhi Warehouse'=WH-DEL (open); NovaPower 20K -> Pune Hub WH-PUN ended 2025-05-31 (excluded) and 'Bangalore Warehouse'=WH-BLR from 2025-06-01 (open)",
+        "Result: WH-BLR Bengaluru Hub (NovaPhone 12 + NovaPower 20K), WH-DEL Delhi Hub (NovaPhone 12)"
+      ]
+    },
+    {
+      "id": "MH2",
+      "question": "Which customers bought recalled products that are currently stocked at the Bangalore Warehouse?",
+      "role": "operations",
+      "expected": ["Asha Rao", "Meera Iyer", "Sneha Patil"],
+      "must_not_include": ["Arjun Nair", "Rahul Verma", "Fatima Khan", "Vikram Shah"],
+      "manual_derivation": [
+        "alias: 'Bangalore Warehouse' = WH-BLR (Bengaluru Hub), NOT WH-BLN (Bengaluru North Depot)",
+        "products currently at WH-BLR: NovaPhone 12 (since 2025-01-01), NovaPower 20K (since 2025-06-01); both contain recalled CMP-01 inside the recall window",
+        "orders.csv: NovaPhone 12 -> ORD-1001 Asha Rao 2025-04-12 (in window, included), ORD-1006 Arjun Nair 2024-12-01 (before recall window, excluded)",
+        "orders.csv: NovaPower 20K -> ORD-1003 Meera Iyer 2025-06-18, ORD-1007 Sneha Patil 2025-07-03 (both on/after 2025-03-01, included)",
+        "NovaWatch S buyers (Rahul, Fatima) are excluded: its CMP-01 BOM edge expired and it is stocked at WH-BLN not WH-BLR",
+        "Result: Asha Rao, Meera Iyer, Sneha Patil"
+      ]
+    },
+    {
+      "id": "MH3",
+      "question": "Which warehouses currently hold products that contain any component supplied by VoltCell Ltd?",
+      "role": "operations",
+      "expected": ["Bengaluru Hub", "Delhi Hub", "Bengaluru North Depot"],
+      "must_not_include": ["Pune Hub", "Mumbai Hub"],
+      "manual_derivation": [
+        "VoltCell Ltd (SUP-01) supplies CMP-01 (VC-18650-B) and CMP-02 (VC-2200); no recall filter in this question",
+        "components valid on 2025-10-01: CMP-01 in NovaPhone 12 and NovaPower 20K; CMP-02 in NovaWatch S (BOM-2025-WS from 2025-03-01); CMP-01 in NovaWatch S ended 2025-02-28",
+        "stocked now: NovaPhone 12 -> WH-BLR, WH-DEL; NovaPower 20K -> WH-BLR (Pune ended 2025-05-31); NovaWatch S -> WH-BLN",
+        "NovaBook Air 14 (Mumbai Hub, Delhi Hub) uses BrightPanel and CoreChip components -> not included (Delhi Hub still included through NovaPhone 12)",
+        "Result: Bengaluru Hub, Delhi Hub, Bengaluru North Depot"
+      ]
+    }
+  ],
+  "permission_demo": {
+    "id": "MH-P",
+    "question": "Which VoltCell-supplied products has Asha Rao purchased?",
+    "expected_for_authorised_role": ["NovaPhone 12"],
+    "expected_for_customer_role": "abstain (PURCHASED edge is personal data; final answer nodes are public Product names)"
+  }
+}

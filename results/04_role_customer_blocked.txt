@@ -1,0 +1,19 @@
+
+==============================================================================
+NovaMart RAG assistant  |  13 docs, 39 chunks  |  role=customer  |  config=final
+==============================================================================
+  embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+  reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+  settings: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=glossary | top_n=5 | threshold=0.3685 | answerer=v2 | entity_guard | rerank_plural_fix
+
+  Evidence retrieved (score = retriever score):
+     0.085  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest  (status=active, access=public)
+     0.059  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  (status=active, access=public)
+     0.051  [POL-SHIP] Shipping Policy > Delivery times  (status=active, access=public)
+     0.049  [POL-SHIP] Shipping Policy > Shipping charges  (status=active, access=public)
+     0.041  [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary  (status=active, access=public)
+  best score 0.240 vs abstention threshold 0.3685  -> abstained_by_threshold
+
+  Answer (threshold gate (generation skipped)):
+  I don't know based on the available documents.
+

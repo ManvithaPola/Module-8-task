@@ -1,0 +1,88 @@
+A2 - RETRIEVER (only `retriever` changes; chunking = A1 winner)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+| A2 retriever | Recall@3 | MRR | Δ Recall@3 vs baseline | Δ MRR vs baseline | Answer pass rate (starter answerer) |
+|:---|---:|---:|---:|---:|---:|
+| Dense only | 0.938 | 0.946 | +0.062 | +0.092 | 16/30 |
+| BM25 only | 0.896 | 0.878 | +0.021 | +0.024 | 16/30 |
+| Hybrid (RRF) | 0.938 | 0.910 | +0.062 | +0.056 | 16/30 |
+| Hybrid + reranker | 0.854 | 0.854 | -0.021 | +0.000 | 16/30 |
+
+Selection rule: same tolerance rule as A1 (within one question / 0.05 MRR = tied; ties -> answer pass rate -> cheaper retriever).
+
+Per-category Recall@3:
+  Dense only        {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  BM25 only         {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Hybrid (RRF)      {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  Hybrid + reranker {"old_version_trap": 1.0, "normal": 0.88, "exact_identifier": 1.0, "paraphrase": 0.5}
+
+  >> Retrieved-chunk inspection: Dense only vs BM25 only  (5 question(s) changed between 'Dense only' and 'BM25 only')
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       Dense only: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'FAQ-PAYMENTS']
+          0.203  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.194  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.183  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+       BM25 only: recall@3=0.00 mrr=0.25  docs=['POL-SHIP', 'POL-WARRANTY', 'POL-EXCHANGE-v1', 'POL-EMI-v1']
+          2.677  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          2.644  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+          1.717  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?   relevant=['POL-REFUND-v2']
+       Dense only: recall@3=1.00 mrr=0.50  docs=['POL-EMI-v1', 'POL-REFUND-v2', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS']
+          0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+          0.250  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.241  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+       BM25 only: recall@3=1.00 mrr=1.00  docs=['POL-REFUND-v2', 'FAQ-PAYMENTS', 'POL-EXCHANGE-v1', 'POL-EMI-v1']
+          5.369  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          3.539  [FAQ-PAYMENTS] Payment Methods FAQ > Failed payments            | nt is returned to the source account within 7 business days.
+          3.539  [POL-REFUND-v2] Refund Policy > Standard refunds                 | d. The product must be unused and in its original packaging.
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Dense only: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'CAT-PRODUCTS', 'FAQ-PAYMENTS', 'POL-REFUND-v2']
+          0.322  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.273  [POL-EMI-v1] EMI / Instalment Policy > Fees and foreclosure   | is allowed after 3 instalments with a 2% foreclosure charge.
+          0.219  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPhone 12            |  a 5000 mAh battery and fast charging. Price: 24,999 rupees.
+       BM25 only: recall@3=1.00 mrr=0.33  docs=['FAQ-SECURITY', 'POL-SHIP', 'POL-EMI-v1', 'POL-REFUND-v2']
+          3.077  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+          2.677  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          2.597  [POL-EMI-v1] EMI / Instalment Policy > Fees and foreclosure   | is allowed after 3 instalments with a 2% foreclosure charge.
+
+  >> Retrieved-chunk inspection: Hybrid (RRF) vs Hybrid + reranker  (5 question(s) changed between 'Hybrid (RRF)' and 'Hybrid + reranker')
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'FAQ-SECURITY', 'POL-SHIP', 'CAT-PRODUCTS']
+          0.032  [POL-EMI-v1] EMI / Instalment Policy > Fees and foreclosure   | is allowed after 3 instalments with a 2% foreclosure charge.
+          0.031  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.031  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+       Hybrid + reranker: recall@3=0.00 mrr=0.25  docs=['POL-REFUND-v2', 'POL-SHIP', 'FAQ-SECURITY', 'POL-EMI-v1']
+          0.509  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.273  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          0.195  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+
+     Q6 (normal): My power bank is recalled, can I still get a refund after 2 months?   relevant=['POL-REFUND-v2', 'NOTICE-RECALL-2025-03']
+       Hybrid (RRF): recall@3=0.50 mrr=0.50  docs=['CAT-PRODUCTS', 'POL-REFUND-v2', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          0.033  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPower 20K           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.032  [POL-REFUND-v2] Refund Policy > Recalled products                | for a full refund, with no time limit and no restocking fee.
+          0.031  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+       Hybrid + reranker: recall@3=0.50 mrr=1.00  docs=['POL-REFUND-v2', 'CAT-PRODUCTS', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          0.574  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.464  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPower 20K           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.210  [POL-REFUND-v2] Refund Policy > Recalled products                | for a full refund, with no time limit and no restocking fee.
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=0.33  docs=['POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1', 'POL-SHIP']
+          0.032  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.032  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+          0.032  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+       Hybrid + reranker: recall@3=0.00 mrr=0.25  docs=['POL-SHIP', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1']
+          0.197  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          0.141  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.141  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+
+WINNER A2: Dense only  (tie broken toward the cheaper option)

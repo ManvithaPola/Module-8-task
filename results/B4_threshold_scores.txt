@@ -1,0 +1,105 @@
+B.4 threshold on the Part B configuration (before B.6 fixes)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM: anthropic SDK / API key not available)
+Eval    : 30 questions (24 answerable, 6 unanswerable)
+Config  : chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v2
+
+B.4 steps 1-3: for EVERY eval question: retrieval -> top-5 chunks -> reranker; the BEST reranker score is recorded
+
+--- Answerable questions (sorted by score)
+| ID | Type | Category | Best reranker score | Top doc | Entity guard fires | Question |
+|:---|:---|:---|---:|:---|:---|:---|
+| Q23 | Answerable | paraphrase | 0.111 | POL-EMI-v1 | - | Can I settle a purchase in smaller monthly chunks instead  |
+| Q11 | Answerable | normal | 0.159 | POL-EMI-v1 | - | Can I pay for a phone in monthly instalments? |
+| Q4 | Answerable | normal | 0.363 | POL-WARRANTY | - | How long is the battery warranty? |
+| Q2 | Answerable | normal | 0.378 | POL-REFUND-v2 | - | How long does it take to get my money back after a refund? |
+| Q24 | Answerable | paraphrase | 0.411 | FAQ-PAYMENTS | - | My account was charged but the order never went through, w |
+| Q20 | Answerable | exact_identifier | 0.468 | CAT-PRODUCTS | - | How much does the NovaPower 20K cost? |
+| Q22 | Answerable | paraphrase | 0.480 | POL-EXCHANGE-v1 | - | What do I get for trading in my used smartphone? |
+| Q12 | Answerable | normal | 0.483 | POL-EMI-v1 | - | What is the minimum order value for EMI? |
+| Q6 | Answerable | normal | 0.491 | POL-REFUND-v2 | - | My power bank is recalled, can I still get a refund after  |
+| Q15 | Answerable | normal | 0.512 | POL-EMI-v1 | - | What is the longest EMI tenure I can pick? |
+| Q17 | Answerable | old_version_trap | 0.562 | POL-SHIP | - | How long do I have to report a parcel that was marked deli |
+| Q13 | Answerable | normal | 0.651 | FAQ-PAYMENTS | - | Is cash on delivery available for a 12,000 rupee order? |
+| Q14 | Answerable | normal | 0.683 | POL-EXCHANGE-v1 | - | How is the exchange value of my old phone calculated? |
+| Q25 | Answerable | paraphrase | 0.686 | POL-SHIP | - | Is there an extra charge for paying with banknotes at my d |
+| Q7 | Answerable | normal | 0.703 | FAQ-SECURITY | - | How long is the password reset link valid? |
+| Q10 | Answerable | old_version_trap | 0.778 | POL-SHIP | - | How much does express delivery cost? |
+| Q3 | Answerable | old_version_trap | 0.779 | POL-SHIP | - | Is shipping free for an order of 1200 rupees? |
+| Q1 | Answerable | old_version_trap | 0.810 | POL-EMI-v1 | - | How many days do I have to return a laptop? |
+| Q19 | Answerable | exact_identifier | 0.847 | NOTICE-RECALL-2025-03 | - | Who manufactures the VC-18650-B cell? |
+| Q18 | Answerable | old_version_trap | 0.891 | POL-SHIP | - | How many business days does standard delivery take? |
+| Q5 | Answerable | normal | 1.040 | NOTICE-RECALL-2025-03 | - | Which supplier made the recalled battery cells? |
+| Q8 | Answerable | normal | 1.050 | POL-REFUND-v2 | - | What is the restocking fee on opened electronics? |
+| Q16 | Answerable | normal | 1.100 | POL-EMI-v1 | - | What is the processing fee on an EMI order? |
+| Q21 | Answerable | exact_identifier | 1.133 | CAT-PRODUCTS | - | What is the price of the NovaWatch S? |
+
+--- Unanswerable questions (sorted by score)
+| ID | Type | Category | Best reranker score | Top doc | Entity guard fires | Question |
+|:---|:---|:---|---:|:---|:---|:---|
+| Q30 | Unanswerable | unanswerable | 0.042 | CAT-PRODUCTS | - | What is the price of the NovaTab 10? |
+| Q28 | Unanswerable | unanswerable | 0.233 | FAQ-PAYMENTS | - | Up to what amount can a support agent approve as a goodwil |
+| Q27 | Unanswerable | unanswerable | 0.240 | POL-EMI-v1 | - | How many days of annual leave do employees get? |
+| Q29 | Unanswerable | unanswerable | 0.353 | POL-EXCHANGE-v1 | - | Does NovaMart offer a student discount? |
+| Q9 | Unanswerable | unanswerable | 0.368 | NOTICE-RECALL-2025-03 | - | Does NovaMart sell gift cards? |
+| Q26 | Unanswerable | unanswerable | 0.581 | POL-SHIP | - | Do you deliver to Nepal? |
+
+Lowest answerable score    = 0.111  (Q23)
+Highest unanswerable score = 0.581  (Q26)
+Groups overlap: True  -> no single threshold separates them perfectly; the cost trade-off below decides
+
+Cost model (explicit decision): a wrong confident answer costs 3, an unnecessary 'I don't know' costs 1.
+Why: NovaMart answers concern refunds, EMI terms, prices and safety recalls; a confident wrong answer causes direct customer harm and
+disputes, whereas an unnecessary 'I don't know' only routes the customer to a human agent.
+
+Threshold sweep (candidates = midpoints between adjacent observed scores; only rows where the cost changes are kept):
+| threshold | unanswerable still answered (wrong) | answerable wrongly abstained | cost (3*wrong + 1*needless) |
+|:---|---:|---:|---:|
+| 0.000 | 6 | 0 | 18 |
+| 0.076 | 5 | 0 | 15 |
+| 0.135 | 5 | 1 | 16 |
+| 0.196 | 5 | 2 | 17 |
+| 0.236 | 4 | 2 | 14 |
+| 0.296 | 3 | 2 | 11 |
+| 0.358 | 2 | 2 | 8 |
+| 0.365 | 2 | 3 | 9 |
+| 0.373 | 1 | 3 | 6 |
+| 0.394 | 1 | 4 | 7 |
+| 0.440 | 1 | 5 | 8 |
+| 0.474 | 1 | 6 | 9 |
+| 0.481 | 1 | 7 | 10 |
+| 0.487 | 1 | 8 | 11 |
+| 0.502 | 1 | 9 | 12 |
+| 0.537 | 1 | 10 | 13 |
+| 0.572 | 1 | 11 | 14 |
+| 0.616 | 0 | 11 | 11 |
+| 0.667 | 0 | 12 | 12 |
+| 0.685 | 0 | 13 | 13 |
+| 0.695 | 0 | 14 | 14 |
+| 0.740 | 0 | 15 | 15 |
+| 0.778 | 0 | 16 | 16 |
+| 0.794 | 0 | 17 | 17 |
+| 0.829 | 0 | 18 | 18 |
+| 0.869 | 0 | 19 | 19 |
+| 0.966 | 0 | 20 | 20 |
+| 1.045 | 0 | 21 | 21 |
+| 1.075 | 0 | 22 | 22 |
+| 1.117 | 0 | 23 | 23 |
+| 1.143 | 0 | 24 | 24 |
+
+CHOSEN THRESHOLD = 0.3730   (sits between the observed scores 0.368 and 0.378; margin to the nearest question = 0.0050)
+  unanswerable stopped at the retrieval gate : 5/6 = 83%
+  answerable wrongly abstained at the gate   : 3/24 = 12%
+  The margin is thin: with only 30 questions this threshold is an estimate, re-check it whenever the corpus, chunking, embedder or reranker changes.
+
+=== Re-run of the full evaluation with the gate implemented in Pipeline.answer()  (BEFORE vs AFTER)
+| Configuration | Unanswerable abstained | Answerable wrongly abstained | Abstention accuracy | Weighted cost | Answer pass rate |
+|:---|---:|---:|---:|---:|---:|
+| starter pipeline (baseline) | 3/6 | 3/24 | 0.800 | 12 | 16/30 |
+| Part A winner (answerer v1, no gate) | 3/6 | 5/24 | 0.733 | 14 | 16/30 |
+| Part B answerer v2, no gate | 4/6 | 3/24 | 0.833 | 9 | 23/30 |
+| B.4 threshold on the Part B configuration (before B.6 fixes) + threshold 0.3730 | 5/6 | 4/24 | 0.833 | 7 | 23/30 |
+
+Abstention accuracy = (unanswerable that abstained + answerable that did NOT abstain) / all 30 questions.
+Scores are configuration-dependent: this step must be re-run if the embedder, reranker, chunking, query rewriting or corpus changes.

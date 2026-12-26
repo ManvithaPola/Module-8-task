@@ -1,0 +1,65 @@
+A4 - RRF CONSTANT (option 1, pre-registered) + A4b query expansion OFF vs ON (option 2)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited from A1-A3: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+
+The A2 winner is 'dense'. RRF is NOT executed by a dense-only stack, so an RRF-constant sweep inside it would be vacuous.
+A4 option 1 therefore runs on the hybrid (RRF) retriever (the only place where k exists), with every other setting
+equal to the A1-A3 winners. A4b (option 2, query expansion) runs inside the actual winning stack.
+
+A4 (option 1): only rrf_k changes.  Base: chunking=heading | retriever=hybrid | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+
+| A4 RRF constant | Recall@3 | MRR | Answer pass rate | Δ Recall@3 vs baseline | Δ MRR vs baseline |
+|:---|---:|---:|---:|---:|---:|
+| k = 1 | 0.938 | 0.938 | 16/30 | +0.062 | +0.083 |
+| k = 10 | 0.938 | 0.910 | 16/30 | +0.062 | +0.056 |
+| k = 60 | 0.938 | 0.910 | 16/30 | +0.062 | +0.056 |
+| k = 100 | 0.938 | 0.910 | 16/30 | +0.062 | +0.056 |
+
+  >> Retrieved-chunk inspection: RRF k=1 vs k=100  (1 question(s) changed between 'k=1' and 'k=100')
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       k=1: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-SHIP']
+          0.667  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.583  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.583  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+       k=100: recall@3=1.00 mrr=0.33  docs=['POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1', 'POL-SHIP']
+          0.020  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.020  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+          0.019  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+
+WINNER A4 (RRF k): k = 60  (tie -> conventional default 60 preferred)
+
+A4-sensitivity: hybrid + reranker, only rrf_k changes (does k stay visible when a reranker reorders the pool?)
+| hybrid + rerank, RRF constant | Recall@3 | MRR |
+|:---|---:|---:|
+| k = 1 | 0.854 | 0.854 |
+| k = 10 | 0.854 | 0.854 |
+| k = 60 | 0.854 | 0.854 |
+| k = 100 | 0.854 | 0.854 |
+
+A4b (option 2): query expansion OFF vs ON inside the winning stack (only `query_mode` changes; rrf_k = A4 winner)
+  Base: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+| A4b query expansion | Recall@3 | MRR | Answer pass rate |
+|:---|---:|---:|---:|
+| Expansion OFF (original question only) | 0.938 | 0.946 | 16/30 |
+| Expansion ON (starter multi_query + SYNONYMS) | 0.938 | 0.967 | 16/30 |
+  per-category Recall@3 [off]: {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  per-category Recall@3 [multi]: {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+
+  >> Retrieved-chunk inspection: expansion OFF vs ON  (1 question(s) changed between 'OFF' and 'ON')
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?   relevant=['POL-REFUND-v2']
+       OFF: recall@3=1.00 mrr=0.50  docs=['POL-EMI-v1', 'POL-REFUND-v2', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS']
+          0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+          0.250  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.241  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+       ON: recall@3=1.00 mrr=1.00  docs=['POL-REFUND-v2', 'POL-EMI-v1', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS']
+          0.049  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.048  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+          0.048  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+
+WINNER A4b (query expansion): off  (tie -> OFF, cheaper)

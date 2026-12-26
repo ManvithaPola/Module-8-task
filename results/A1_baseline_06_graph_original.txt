@@ -1,0 +1,51 @@
+
+==============================================================================
+STEP 1 - Deterministic construction from structured master data
+==============================================================================
+  entity resolution: 'Volt Cell Limited' -> SUP-01 (VoltCell Ltd)
+  entity resolution: 'VoltCell' -> SUP-01 (VoltCell Ltd)
+  entity resolution: 'BrightPanel Co' -> SUP-02 (BrightPanel Co)
+  entity resolution: 'CoreChip' -> SUP-03 (CoreChip Semiconductors)
+  graph: 18 nodes, 17 edges
+
+==============================================================================
+STEP 2 - 'LLM extraction' from unstructured text, validated against the ontology
+==============================================================================
+  ACCEPTED  (RCL-2025-03)-[AFFECTS]->(VC-18650-B battery cell)  conf=0.94
+  REJECTED  (VoltCell Ltd)-[SUPPLIES]->(NovaBook Air 14)  conf=0.41  <- ontology violation: (Supplier)-[SUPPLIES]->(Product) is not allowed
+
+==============================================================================
+STEP 3 - GraphRAG retrieval   role=support_agent
+  Q: Which customers are affected by the recall from VoltCell?
+==============================================================================
+  entity linking: 'VoltCell' -> SUP-01
+  skip expired edge: VC-18650-B battery cell USED_IN NovaWatch S (valid_to 2025-02-28)
+
+  Evidence paths sent to the LLM:
+    (Asha Rao) -PURCHASED[ORD-1001, 2025-04-12]-> (NovaPhone 12) <-USED_IN[BOM-2025-PH12]- (VC-18650-B battery cell) <-SUPPLIES- (VoltCell Ltd); (VC-18650-B battery cell) is AFFECTED by recall NOTICE-RECALL-2025-03
+    (Meera Iyer) -PURCHASED[ORD-1003, 2025-06-18]-> (NovaPower 20K) <-USED_IN[BOM-2024-PB20]- (VC-18650-B battery cell) <-SUPPLIES- (VoltCell Ltd); (VC-18650-B battery cell) is AFFECTED by recall NOTICE-RECALL-2025-03
+    (Sneha Patil) -PURCHASED[ORD-1007, 2025-07-03]-> (NovaPower 20K) <-USED_IN[BOM-2024-PB20]- (VC-18650-B battery cell) <-SUPPLIES- (VoltCell Ltd); (VC-18650-B battery cell) is AFFECTED by recall NOTICE-RECALL-2025-03
+
+  Graph-assisted answer (deterministic formatting of graph paths (no LLM)):
+  Affected customers: Asha Rao (NovaPhone 12, order ORD-1001); Meera Iyer (NovaPower 20K, order ORD-1003); Sneha Patil (NovaPower 20K, order ORD-1007) [KG-PATHS]
+  Ground truth: Asha Rao, Meera Iyer, Sneha Patil (Rahul's watch uses the new cell; Arjun &
+  Fatima bought before the faulty March-June 2025 batch).
+
+==============================================================================
+STEP 4 - Baseline: vector-only RAG on the same question
+==============================================================================
+  0.424 [NOTICE-RECALL-2025-03] Safety Recall Notice > What customers should do
+  0.381 [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary
+  0.236 [POL-REFUND-v2] Refund Policy > Recalled products
+
+  Vector-only answer (extractive fallback (no LLM)):
+  NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the supplier VoltCell Ltd. [NOTICE-RECALL-2025-03]
+  -> The text says WHICH cell is recalled, but no chunk links cells -> products -> customers.
+
+==============================================================================
+Equivalent Cypher (read-only, parameterised - what text-to-Cypher should produce)
+==============================================================================
+  MATCH (s:Supplier {id:$supplier})-[:SUPPLIES]->(c:Component)<-[:AFFECTS]-(r:Recall {id:$recall}),
+        (c)-[u:USED_IN]->(p:Product)<-[o:PURCHASED]-(cu:Customer)
+  WHERE (u.valid_to IS NULL OR u.valid_to >= r.window_from) AND o.date >= r.window_from
+  RETURN cu.name, p.name, o.order_id LIMIT 100

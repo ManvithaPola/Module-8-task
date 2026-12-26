@@ -1,0 +1,18 @@
+
+==============================================================================
+STEP 2 - 'LLM extraction' from unstructured text, validated against the ontology and master data
+==============================================================================
+  (In production an LLM reads recall_notice_2025.md / other text and proposes triples. Here they are fixed so the run is deterministic.)
+  ACCEPTED  (RCL-2025-03)-[AFFECTS]->(VC-18650-B battery cell)  conf=0.94
+  REJECTED  (VoltCell Ltd)-[SUPPLIES]->(NovaBook Air 14)  conf=0.41  <- ontology violation: (Supplier)-[SUPPLIES]->(Product) is not allowed (allowed: ('Supplier', 'Component'))
+  REJECTED  (Bengaluru Hub)-[SUPPLIES]->(NovaPhone 12)  conf=0.35  <- ontology violation: (Warehouse)-[SUPPLIES]->(Product) is not allowed (allowed: ('Supplier', 'Component'))
+  REJECTED  (VoltCell Ltd)-[SUPPLIES]->(14-inch OLED panel)  conf=0.55  <- cardinality violation: 14-inch OLED panel already has SUPPLIES source BrightPanel Co (components.csv); a second source (SUP-01) contradicts master data
+  REJECTED  (NovaPhone 12)-[STOCKED_AT]->(Atlantis Depot)  conf=0.3  <- unresolved entity (object 'Atlantis Depot' is not in the graph; no node is created from LLM output)
+
+  Why each rejection is correct:
+   * (Supplier)-[SUPPLIES]->(Product): SUPPLIES only allows Supplier->Component, a supplier does not supply finished products directly.
+   * (Warehouse)-[SUPPLIES]->(Product): the README's example; Warehouse is not a Supplier and a Product is not a Component -> doubly invalid.
+   * VoltCell SUPPLIES OLED panel: types are legal, so the ontology alone would accept it; the cardinality rule (one supplier per component)
+     catches it because master data (components.csv) says BrightPanel Co supplies it. Provenance + confidence (0.55 < 0.80) would also keep it out of traversal.
+   * Atlantis Depot: no such Warehouse node; the pipeline refuses to invent nodes from LLM output.
+  Totals: 1 accepted, 4 rejected (all rejections printed above).

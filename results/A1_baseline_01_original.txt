@@ -1,0 +1,65 @@
+
+==============================================================================
+1. FIXED-SIZE chunks (12 words, no overlap)
+==============================================================================
+  [1] # Refund Policy ## Standard refunds Customers may return most products within
+  [2] 30 days of delivery for a full refund. The product must be
+  [3] unused and in its original packaging. ## Electronics Electronics (laptops, phones, tablets,
+  [4] power banks and smart watches) can be returned within 15 days of
+  [5] delivery. Opened electronics are charged a 10% restocking fee. ## How refunds
+  [6] are paid Refunds are paid back to the original payment method within
+  ^ Notice how sentences get cut in half - '15 days' may land away from 'Electronics'.
+
+==============================================================================
+2. FIXED-SIZE chunks (12 words, 4 words overlap)
+==============================================================================
+  [1] # Refund Policy ## Standard refunds Customers may return most products within
+  [2] return most products within 30 days of delivery for a full refund.
+  [3] for a full refund. The product must be unused and in its
+  [4] unused and in its original packaging. ## Electronics Electronics (laptops, phones, tablets,
+  [5] Electronics (laptops, phones, tablets, power banks and smart watches) can be returned
+  [6] watches) can be returned within 15 days of delivery. Opened electronics are
+  ^ Overlap repeats the boundary words, so a fact split across chunks survives in one of them.
+
+==============================================================================
+3. STRUCTURE-AWARE chunks (one per heading)
+==============================================================================
+  * Refund Policy > Standard refunds
+      Customers may return most products within 30 days of delivery for a full refund. The product must be unused and in its original packaging.
+  * Refund Policy > Electronics
+      Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delivery. Opened electronics are charged a 10% restocking fee.
+  * Refund Policy > How refunds are paid
+      Refunds are paid back to the original payment method within 5 business days. Store-credit refunds are issued instantly.
+  * Refund Policy > Recalled products
+      Products under an official safety recall are always eligible for a full refund, with no time limit and no restocking fee.
+  ^ Each chunk is a complete idea, and the heading path travels with it.
+
+==============================================================================
+4. Deterministic chunk IDs (idempotent upserts - Module 7)
+==============================================================================
+  POL-REFUND-v2#2e5b882f     <- Refund Policy > Standard refunds
+  POL-REFUND-v2#26e8cb5d     <- Refund Policy > Electronics
+  POL-REFUND-v2#3458d041     <- Refund Policy > How refunds are paid
+  Re-run this script: the IDs are identical. Change one word: only that chunk's ID changes.
+
+==============================================================================
+5. Embeddings + cosine similarity (revision from Module 1)
+==============================================================================
+  Embedding model: char-ngram TF-IDF (stand-in for a neural embedding model)
+
+  Query: 'How do I get my money back?'
+    sim = 0.000   Refunds are paid to the original payment method within 5 business days.
+    sim = 0.000   Standard delivery takes 3 to 5 business days.
+    sim = 0.000   Employees receive 24 days of paid annual leave.
+
+  Query: 'When is my refunding processed?'
+    sim = 0.252   Refunds are paid to the original payment method within 5 business days.
+    sim = 0.055   Standard delivery takes 3 to 5 business days.
+    sim = 0.025   Employees receive 24 days of paid annual leave.
+
+  Read the numbers:
+  * Neural embeddings: 'money back' ~ 'Refunds are paid' wins even with ZERO shared words.
+  * Char-ngram stand-in: 'money back' scores 0 everywhere (vocabulary mismatch!), but
+    'refunding' ~ 'Refunds' works because they share spelling.
+  * Lesson: lexical matching misses synonyms; semantic matching can miss exact codes.
+    Today we combine both = HYBRID retrieval.

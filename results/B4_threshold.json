@@ -1,0 +1,550 @@
+{
+  "threshold_part_b": 0.373,
+  "threshold_after_fixes": 0.3685,
+  "scores_part_b": [
+    {
+      "id": "Q1",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.81,
+      "question": "How many days do I have to return a laptop?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q2",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.378,
+      "question": "How long does it take to get my money back after a refund?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q3",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.779,
+      "question": "Is shipping free for an order of 1200 rupees?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q4",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.363,
+      "question": "How long is the battery warranty?",
+      "guarded": false,
+      "top_doc": "POL-WARRANTY"
+    },
+    {
+      "id": "Q5",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 1.04,
+      "question": "Which supplier made the recalled battery cells?",
+      "guarded": false,
+      "top_doc": "NOTICE-RECALL-2025-03"
+    },
+    {
+      "id": "Q6",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.491,
+      "question": "My power bank is recalled, can I still get a refund after 2 months?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q7",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.703,
+      "question": "How long is the password reset link valid?",
+      "guarded": false,
+      "top_doc": "FAQ-SECURITY"
+    },
+    {
+      "id": "Q8",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 1.05,
+      "question": "What is the restocking fee on opened electronics?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q9",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.368,
+      "question": "Does NovaMart sell gift cards?",
+      "guarded": false,
+      "top_doc": "NOTICE-RECALL-2025-03"
+    },
+    {
+      "id": "Q10",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.778,
+      "question": "How much does express delivery cost?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q11",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.159,
+      "question": "Can I pay for a phone in monthly instalments?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q12",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.483,
+      "question": "What is the minimum order value for EMI?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q13",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.651,
+      "question": "Is cash on delivery available for a 12,000 rupee order?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q14",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.683,
+      "question": "How is the exchange value of my old phone calculated?",
+      "guarded": false,
+      "top_doc": "POL-EXCHANGE-v1"
+    },
+    {
+      "id": "Q15",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.512,
+      "question": "What is the longest EMI tenure I can pick?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q16",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 1.1,
+      "question": "What is the processing fee on an EMI order?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q17",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.562,
+      "question": "How long do I have to report a parcel that was marked delivered but never arrived?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q18",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.891,
+      "question": "How many business days does standard delivery take?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q19",
+      "type": "Answerable",
+      "category": "exact_identifier",
+      "score": 0.847,
+      "question": "Who manufactures the VC-18650-B cell?",
+      "guarded": false,
+      "top_doc": "NOTICE-RECALL-2025-03"
+    },
+    {
+      "id": "Q20",
+      "type": "Answerable",
+      "category": "exact_identifier",
+      "score": 0.468,
+      "question": "How much does the NovaPower 20K cost?",
+      "guarded": false,
+      "top_doc": "CAT-PRODUCTS"
+    },
+    {
+      "id": "Q21",
+      "type": "Answerable",
+      "category": "exact_identifier",
+      "score": 1.133,
+      "question": "What is the price of the NovaWatch S?",
+      "guarded": false,
+      "top_doc": "CAT-PRODUCTS"
+    },
+    {
+      "id": "Q22",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.48,
+      "question": "What do I get for trading in my used smartphone?",
+      "guarded": false,
+      "top_doc": "POL-EXCHANGE-v1"
+    },
+    {
+      "id": "Q23",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.111,
+      "question": "Can I settle a purchase in smaller monthly chunks instead of paying at once?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q24",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.411,
+      "question": "My account was charged but the order never went through, when will the money be reversed?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q25",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.686,
+      "question": "Is there an extra charge for paying with banknotes at my doorstep?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q26",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.581,
+      "question": "Do you deliver to Nepal?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q27",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.24,
+      "question": "How many days of annual leave do employees get?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q28",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.233,
+      "question": "Up to what amount can a support agent approve as a goodwill credit?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q29",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.353,
+      "question": "Does NovaMart offer a student discount?",
+      "guarded": false,
+      "top_doc": "POL-EXCHANGE-v1"
+    },
+    {
+      "id": "Q30",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.042,
+      "question": "What is the price of the NovaTab 10?",
+      "guarded": false,
+      "top_doc": "CAT-PRODUCTS"
+    }
+  ],
+  "scores_after_fixes": [
+    {
+      "id": "Q1",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.826,
+      "question": "How many days do I have to return a laptop?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q2",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.369,
+      "question": "How long does it take to get my money back after a refund?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q3",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.779,
+      "question": "Is shipping free for an order of 1200 rupees?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q4",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.585,
+      "question": "How long is the battery warranty?",
+      "guarded": false,
+      "top_doc": "POL-WARRANTY"
+    },
+    {
+      "id": "Q5",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 1.04,
+      "question": "Which supplier made the recalled battery cells?",
+      "guarded": false,
+      "top_doc": "NOTICE-RECALL-2025-03"
+    },
+    {
+      "id": "Q6",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.489,
+      "question": "My power bank is recalled, can I still get a refund after 2 months?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q7",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.703,
+      "question": "How long is the password reset link valid?",
+      "guarded": false,
+      "top_doc": "FAQ-SECURITY"
+    },
+    {
+      "id": "Q8",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 1.05,
+      "question": "What is the restocking fee on opened electronics?",
+      "guarded": false,
+      "top_doc": "POL-REFUND-v2"
+    },
+    {
+      "id": "Q9",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.368,
+      "question": "Does NovaMart sell gift cards?",
+      "guarded": false,
+      "top_doc": "NOTICE-RECALL-2025-03"
+    },
+    {
+      "id": "Q10",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.751,
+      "question": "How much does express delivery cost?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q11",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.552,
+      "question": "Can I pay for a phone in monthly instalments?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q12",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.483,
+      "question": "What is the minimum order value for EMI?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q13",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.772,
+      "question": "Is cash on delivery available for a 12,000 rupee order?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q14",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.646,
+      "question": "How is the exchange value of my old phone calculated?",
+      "guarded": false,
+      "top_doc": "POL-EXCHANGE-v1"
+    },
+    {
+      "id": "Q15",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 0.512,
+      "question": "What is the longest EMI tenure I can pick?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q16",
+      "type": "Answerable",
+      "category": "normal",
+      "score": 1.1,
+      "question": "What is the processing fee on an EMI order?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q17",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.562,
+      "question": "How long do I have to report a parcel that was marked delivered but never arrived?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q18",
+      "type": "Answerable",
+      "category": "old_version_trap",
+      "score": 0.9,
+      "question": "How many business days does standard delivery take?",
+      "guarded": false,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q19",
+      "type": "Answerable",
+      "category": "exact_identifier",
+      "score": 0.847,
+      "question": "Who manufactures the VC-18650-B cell?",
+      "guarded": false,
+      "top_doc": "NOTICE-RECALL-2025-03"
+    },
+    {
+      "id": "Q20",
+      "type": "Answerable",
+      "category": "exact_identifier",
+      "score": 0.535,
+      "question": "How much does the NovaPower 20K cost?",
+      "guarded": false,
+      "top_doc": "CAT-PRODUCTS"
+    },
+    {
+      "id": "Q21",
+      "type": "Answerable",
+      "category": "exact_identifier",
+      "score": 1.133,
+      "question": "What is the price of the NovaWatch S?",
+      "guarded": false,
+      "top_doc": "CAT-PRODUCTS"
+    },
+    {
+      "id": "Q22",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.409,
+      "question": "What do I get for trading in my used smartphone?",
+      "guarded": false,
+      "top_doc": "POL-EXCHANGE-v1"
+    },
+    {
+      "id": "Q23",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.155,
+      "question": "Can I settle a purchase in smaller monthly chunks instead of paying at once?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q24",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.411,
+      "question": "My account was charged but the order never went through, when will the money be reversed?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q25",
+      "type": "Answerable",
+      "category": "paraphrase",
+      "score": 0.644,
+      "question": "Is there an extra charge for paying with banknotes at my doorstep?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q26",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.581,
+      "question": "Do you deliver to Nepal?",
+      "guarded": true,
+      "top_doc": "POL-SHIP"
+    },
+    {
+      "id": "Q27",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.24,
+      "question": "How many days of annual leave do employees get?",
+      "guarded": false,
+      "top_doc": "POL-EMI-v1"
+    },
+    {
+      "id": "Q28",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.233,
+      "question": "Up to what amount can a support agent approve as a goodwill credit?",
+      "guarded": false,
+      "top_doc": "FAQ-PAYMENTS"
+    },
+    {
+      "id": "Q29",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.353,
+      "question": "Does NovaMart offer a student discount?",
+      "guarded": false,
+      "top_doc": "POL-EXCHANGE-v1"
+    },
+    {
+      "id": "Q30",
+      "type": "Unanswerable",
+      "category": "unanswerable",
+      "score": 0.042,
+      "question": "What is the price of the NovaTab 10?",
+      "guarded": true,
+      "top_doc": "CAT-PRODUCTS"
+    }
+  ],
+  "cost_wrong": 3,
+  "cost_needless": 1
+}

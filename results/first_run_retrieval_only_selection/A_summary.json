@@ -1,0 +1,151 @@
+{
+  "baseline": {
+    "config": "chunking=heading | retriever=hybrid_rerank | cand=6 | rrf_k=60 | query=multi | top_n=3 | threshold=None | answerer=v1",
+    "recall3": 0.875,
+    "mrr": 0.8541666666666666,
+    "pass_rate": 0.5333333333333333,
+    "passed": 16,
+    "n": 30
+  },
+  "A1": {
+    "Fixed 25 / 0": {
+      "recall3": 0.8958333333333334,
+      "mrr": 0.8159722222222222,
+      "chunks": 47
+    },
+    "Fixed 25 / 5": {
+      "recall3": 0.8958333333333334,
+      "mrr": 0.8368055555555555,
+      "chunks": 56
+    },
+    "Heading": {
+      "recall3": 0.8541666666666666,
+      "mrr": 0.8541666666666666,
+      "chunks": 39
+    },
+    "winner": "Fixed 25 / 5"
+  },
+  "A2": {
+    "Dense only": {
+      "recall3": 0.9375,
+      "mrr": 0.9027777777777778
+    },
+    "BM25 only": {
+      "recall3": 0.8958333333333334,
+      "mrr": 0.8645833333333334
+    },
+    "Hybrid (RRF)": {
+      "recall3": 0.9375,
+      "mrr": 0.9097222222222222
+    },
+    "Hybrid + reranker": {
+      "recall3": 0.8958333333333334,
+      "mrr": 0.8368055555555555
+    },
+    "winner": "Hybrid (RRF)"
+  },
+  "A3": {
+    "top-k = 1": {
+      "recall_at_k": 0.875,
+      "mrr": 0.875,
+      "pass_rate": 0.26666666666666666,
+      "passed": 8,
+      "avg_context_words": 23.233333333333334,
+      "context_precision": 0.875
+    },
+    "top-k = 3": {
+      "recall_at_k": 0.9375,
+      "mrr": 0.9097222222222222,
+      "pass_rate": 0.3,
+      "passed": 9,
+      "avg_context_words": 69.53333333333333,
+      "context_precision": 0.6666666666666666
+    },
+    "top-k = 5": {
+      "recall_at_k": 0.9375,
+      "mrr": 0.9097222222222222,
+      "pass_rate": 0.3,
+      "passed": 9,
+      "avg_context_words": 116.73333333333333,
+      "context_precision": 0.525
+    },
+    "top-k = 8": {
+      "recall_at_k": 0.9375,
+      "mrr": 0.9097222222222222,
+      "pass_rate": 0.3,
+      "passed": 9,
+      "avg_context_words": 187.83333333333334,
+      "context_precision": 0.3958333333333333
+    },
+    "winner": "top-k = 3"
+  },
+  "A4": {
+    "k = 1": {
+      "recall3": 0.9375,
+      "mrr": 0.8819444444444445,
+      "pass_rate": 0.3
+    },
+    "k = 10": {
+      "recall3": 0.9375,
+      "mrr": 0.9097222222222222,
+      "pass_rate": 0.3
+    },
+    "k = 60": {
+      "recall3": 0.9375,
+      "mrr": 0.9097222222222222,
+      "pass_rate": 0.3
+    },
+    "k = 100": {
+      "recall3": 0.9375,
+      "mrr": 0.9097222222222222,
+      "pass_rate": 0.3
+    },
+    "winner": "k = 60"
+  },
+  "A4_plain_hybrid": {
+    "k = 1": {
+      "recall3": "0.938",
+      "mrr": "0.882"
+    },
+    "k = 10": {
+      "recall3": "0.938",
+      "mrr": "0.910"
+    },
+    "k = 60": {
+      "recall3": "0.938",
+      "mrr": "0.910"
+    },
+    "k = 100": {
+      "recall3": "0.938",
+      "mrr": "0.910"
+    }
+  },
+  "A4b": {
+    "Expansion OFF (original question only)": {
+      "recall3": 0.9375,
+      "mrr": 0.9097222222222222,
+      "passed": 9
+    },
+    "Expansion ON (starter multi_query + SYNONYMS)": {
+      "recall3": 0.9375,
+      "mrr": 0.8888888888888888,
+      "passed": 8
+    },
+    "winner": "off"
+  },
+  "winning_config": {
+    "chunking": "fixed",
+    "chunk_size": 25,
+    "chunk_overlap": 5,
+    "retriever": "hybrid",
+    "top_n": 3,
+    "rrf_k": 60,
+    "query_mode": "off",
+    "candidate_k": 8,
+    "label": "chunking=fixed 25/5 | retriever=hybrid | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1",
+    "recall3": 0.9375,
+    "mrr": 0.9097222222222222,
+    "pass_rate": 0.3,
+    "passed": 9
+  }
+}

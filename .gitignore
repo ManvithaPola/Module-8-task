@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+build/
+dist/
+
+# Secrets / local config (API keys are read from environment variables, never commit them)
+.env
+.env.*
+*.key
+secrets.*
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local temp / scratch
+tmp/
+*.tmp
+*.log
+
+# Optional model caches if sentence-transformers is installed later
+.cache/
+huggingface/
+
+# NOTE: results/ is intentionally tracked (it is the evidence for the assignment).
+# Original starter material (baseline_starter/) is tracked so the baseline stays reproducible.

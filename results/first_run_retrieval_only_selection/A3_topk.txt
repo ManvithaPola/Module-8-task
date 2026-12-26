@@ -1,0 +1,64 @@
+A3 - NUMBER OF CHUNKS PASSED TO THE LLM / CONTEXT (only `top_n` changes; candidate depth stays 8)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=fixed 25/5 | retriever=hybrid | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+| A3 top-k to LLM | Recall@K | MRR | Answer pass rate | Answerable passed | Unanswerable abstained | Avg context words (~tokens x1.3) | Context precision |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| top-k = 1 | 0.875 | 0.875 | 8/30 = 0.267 | 4/24 | 4/6 | 23 (~30) | 0.88 |
+| top-k = 3 | 0.938 | 0.910 | 9/30 = 0.300 | 5/24 | 4/6 | 70 (~90) | 0.67 |
+| top-k = 5 | 0.938 | 0.910 | 9/30 = 0.300 | 5/24 | 4/6 | 117 (~152) | 0.53 |
+| top-k = 8 | 0.938 | 0.910 | 9/30 = 0.300 | 5/24 | 4/6 | 188 (~244) | 0.40 |
+
+Context precision = share of the chunks passed to the generator that belong to a relevant document (answerable questions only).
+Recall@K here is computed on the top-K CHUNKS (what the LLM receives), not on K documents.
+
+Per-question PASS/FAIL by top-k:
+  id    k=1  k=3  k=5  k=8
+  Q1    FAIL   FAIL   FAIL   FAIL 
+  Q2    PASS   PASS   PASS   PASS 
+  Q3    PASS   PASS   PASS   PASS 
+  Q4    FAIL   FAIL   FAIL   FAIL 
+  Q5    FAIL   FAIL   FAIL   FAIL 
+  Q6    FAIL   FAIL   FAIL   FAIL 
+  Q7    FAIL   FAIL   FAIL   FAIL 
+  Q8    PASS   PASS   PASS   PASS 
+  Q9    PASS   PASS   PASS   PASS 
+  Q10   PASS   PASS   PASS   PASS 
+  Q11   FAIL   FAIL   FAIL   FAIL 
+  Q12   FAIL   FAIL   FAIL   FAIL 
+  Q13   FAIL   PASS   PASS   PASS 
+  Q14   FAIL   FAIL   FAIL   FAIL 
+  Q15   FAIL   FAIL   FAIL   FAIL 
+  Q16   FAIL   FAIL   FAIL   FAIL 
+  Q17   FAIL   FAIL   FAIL   FAIL 
+  Q18   FAIL   FAIL   FAIL   FAIL 
+  Q19   FAIL   FAIL   FAIL   FAIL 
+  Q20   FAIL   FAIL   FAIL   FAIL 
+  Q21   FAIL   FAIL   FAIL   FAIL 
+  Q22   FAIL   FAIL   FAIL   FAIL 
+  Q23   FAIL   FAIL   FAIL   FAIL 
+  Q24   FAIL   FAIL   FAIL   FAIL 
+  Q25   FAIL   FAIL   FAIL   FAIL 
+  Q26   FAIL   FAIL   FAIL   FAIL 
+  Q27   PASS   PASS   PASS   PASS 
+  Q28   PASS   PASS   PASS   PASS 
+  Q29   PASS   PASS   PASS   PASS 
+  Q30   FAIL   FAIL   FAIL   FAIL 
+
+  >> Answers that changed between k=1 and k=3: 1
+
+     Q13 (normal): Is cash on delivery available for a 12,000 rupee order?  relevant=['FAQ-PAYMENTS']
+       k=1: FAIL  answer: I don't know based on the available documents.
+           0.033  [FAQ-PAYMENTS] part 2                                           | n delivery is available only for orders up to 10,000 rupees.
+       k=3: PASS  answer: orders up to 10,000 rupees. [FAQ-PAYMENTS]
+           0.033  [FAQ-PAYMENTS] part 2                                           | n delivery is available only for orders up to 10,000 rupees.
+           0.032  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+           0.032  [FAQ-PAYMENTS] part 3                                           | rupees. A COD handling fee of 40 rupees applies to every COD
+
+  >> Answers that changed between k=3 and k=8: 0
+
+WINNER A3: top-k = 3  (tie broken toward the smaller / cheaper context)

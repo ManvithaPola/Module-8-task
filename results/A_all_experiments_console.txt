@@ -1,0 +1,344 @@
+BASELINE = starter 04_end_to_end pipeline (STARTER_CONFIG) measured on the expanded corpus + eval set
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+BASELINE config: chunking=heading | retriever=hybrid_rerank | cand=6 | rrf_k=60 | query=multi | top_n=3 | threshold=None | answerer=v1
+Recall@3 = 0.875   MRR = 0.854   (n=24 answerable)
+Answer pass rate = 16/30 = 0.533
+
+Per-question (baseline):
+  Q1   old_version_trap  PASS
+  Q2   normal            PASS
+  Q3   old_version_trap  PASS
+  Q4   normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q5   normal            PASS
+  Q6   normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q7   normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q8   normal            PASS
+  Q9   unanswerable      FAIL - answered an unanswerable question (unsupported generation)
+  Q10  old_version_trap  PASS
+  Q11  normal            FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+  Q12  normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q13  normal            PASS
+  Q14  normal            PASS
+  Q15  normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q16  normal            FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q17  old_version_trap  PASS
+  Q18  old_version_trap  PASS
+  Q19  exact_identifier  PASS
+  Q20  exact_identifier  FAIL - UNNECESSARY ABSTENTION (right evidence retrieved; gate / answerer refused)
+  Q21  exact_identifier  PASS
+  Q22  paraphrase        FAIL - GENERATION miss (evidence was there; fix prompt / context assembly)
+  Q23  paraphrase        FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+  Q24  paraphrase        PASS
+  Q25  paraphrase        FAIL - RETRIEVAL miss (fix chunking / query / ranking)
+  Q26  unanswerable      FAIL - answered an unanswerable question (unsupported generation)
+  Q27  unanswerable      PASS (abstained)
+  Q28  unanswerable      PASS (abstained)
+  Q29  unanswerable      PASS (abstained)
+  Q30  unanswerable      FAIL - answered an unanswerable question (unsupported generation)
+
+Answer pass rate by category: {"old_version_trap": 1.0, "normal": 0.42, "unanswerable": 0.5, "exact_identifier": 0.67, "paraphrase": 0.25}
+A1 - CHUNKING STRATEGY (only `chunking` / size / overlap change)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Hypothesis: see results/A_hypotheses_written_before_running.md (heading >= fixed 25/5 >= fixed 25/0)
+
+| A1 chunking setting | #chunks | Recall@3 | MRR | Δ Recall@3 vs baseline | Δ MRR vs baseline | Answer pass rate (starter answerer) |
+|:---|---:|---:|---:|---:|---:|---:|
+| Fixed 25 / 0 | 47 | 0.896 | 0.816 | +0.021 | -0.038 | 7/30 |
+| Fixed 25 / 5 | 56 | 0.896 | 0.837 | +0.021 | -0.017 | 9/30 |
+| Heading | 39 | 0.854 | 0.854 | -0.021 | +0.000 | 16/30 |
+
+Selection rule: candidates within one question (0.042) of the best Recall@3 and within 0.05 MRR are 'tied' (n=24 is small); ties go to the higher end-to-end answer pass rate, then to the simpler option.
+
+(baseline = starter pipeline: Recall@3 0.875, MRR 0.854)
+
+Per-category Recall@3:
+  Fixed 25 / 0  {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Fixed 25 / 5  {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Heading       {"old_version_trap": 1.0, "normal": 0.88, "exact_identifier": 1.0, "paraphrase": 0.5}
+
+  >> Retrieved-chunk inspection: best-retrieval vs winning chunking  (2 question(s) changed between 'Fixed 25 / 5' and 'Heading')
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Fixed 25 / 5: recall@3=1.00 mrr=0.33  docs=['POL-REFUND-v2', 'POL-SHIP', 'POL-EMI-v1', 'FAQ-SECURITY']
+          0.510  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.291  [POL-SHIP] part 2                                           | 99 rupees pay a flat 49 rupee shipping fee. Express delivery
+          0.219  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+       Heading: recall@3=0.00 mrr=0.25  docs=['POL-REFUND-v2', 'POL-SHIP', 'FAQ-SECURITY', 'POL-EMI-v1']
+          0.509  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.273  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          0.195  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+
+     Q6 (normal): My power bank is recalled, can I still get a refund after 2 months?   relevant=['POL-REFUND-v2', 'NOTICE-RECALL-2025-03']
+       Fixed 25 / 5: recall@3=0.50 mrr=0.50  docs=['CAT-PRODUCTS', 'POL-REFUND-v2', 'POL-EMI-v1']
+          0.484  [CAT-PRODUCTS] part 4                                           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.484  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.271  [POL-REFUND-v2] part 5                                           | for a full refund, with no time limit and no restocking fee.
+       Heading: recall@3=0.50 mrr=1.00  docs=['POL-REFUND-v2', 'CAT-PRODUCTS', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          0.574  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.464  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPower 20K           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.210  [POL-REFUND-v2] Refund Policy > Recalled products                | for a full refund, with no time limit and no restocking fee.
+
+  >> Answers that differ between 'Fixed 25 / 5' and 'Heading': 9 questions (showing up to 3)
+     Q5: Which supplier made the recalled battery cells?
+        Fixed 25 / 5: FAIL  I don't know based on the available documents.
+        Heading: PASS  NovaMart is recalling products that contain lithium battery cells model VC-18650-B made by the suppl
+     Q9: Does NovaMart sell gift cards?
+        Fixed 25 / 5: PASS  I don't know based on the available documents.
+        Heading: FAIL  NovaMart accepts UPI, credit cards, debit cards, net banking and cash on delivery (COD). [FAQ-PAYMEN
+     Q13: Is cash on delivery available for a 12,000 rupee order?
+        Fixed 25 / 5: FAIL  Orders below 999 rupees pay a flat 49 rupee shipping fee. [POL-SHIP]
+        Heading: PASS  Cash on delivery is available only for orders up to 10,000 rupees. [FAQ-PAYMENTS]
+
+WINNER A1: Heading  (tie broken toward the simpler/cheaper option)
+A2 - RETRIEVER (only `retriever` changes; chunking = A1 winner)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+| A2 retriever | Recall@3 | MRR | Δ Recall@3 vs baseline | Δ MRR vs baseline | Answer pass rate (starter answerer) |
+|:---|---:|---:|---:|---:|---:|
+| Dense only | 0.938 | 0.946 | +0.062 | +0.092 | 16/30 |
+| BM25 only | 0.896 | 0.878 | +0.021 | +0.024 | 16/30 |
+| Hybrid (RRF) | 0.938 | 0.910 | +0.062 | +0.056 | 16/30 |
+| Hybrid + reranker | 0.854 | 0.854 | -0.021 | +0.000 | 16/30 |
+
+Selection rule: same tolerance rule as A1 (within one question / 0.05 MRR = tied; ties -> answer pass rate -> cheaper retriever).
+
+Per-category Recall@3:
+  Dense only        {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  BM25 only         {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Hybrid (RRF)      {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  Hybrid + reranker {"old_version_trap": 1.0, "normal": 0.88, "exact_identifier": 1.0, "paraphrase": 0.5}
+
+  >> Retrieved-chunk inspection: Dense only vs BM25 only  (5 question(s) changed between 'Dense only' and 'BM25 only')
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       Dense only: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'FAQ-PAYMENTS']
+          0.203  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.194  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.183  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+       BM25 only: recall@3=0.00 mrr=0.25  docs=['POL-SHIP', 'POL-WARRANTY', 'POL-EXCHANGE-v1', 'POL-EMI-v1']
+          2.677  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          2.644  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+          1.717  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?   relevant=['POL-REFUND-v2']
+       Dense only: recall@3=1.00 mrr=0.50  docs=['POL-EMI-v1', 'POL-REFUND-v2', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS']
+          0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+          0.250  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.241  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+       BM25 only: recall@3=1.00 mrr=1.00  docs=['POL-REFUND-v2', 'FAQ-PAYMENTS', 'POL-EXCHANGE-v1', 'POL-EMI-v1']
+          5.369  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          3.539  [FAQ-PAYMENTS] Payment Methods FAQ > Failed payments            | nt is returned to the source account within 7 business days.
+          3.539  [POL-REFUND-v2] Refund Policy > Standard refunds                 | d. The product must be unused and in its original packaging.
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Dense only: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'CAT-PRODUCTS', 'FAQ-PAYMENTS', 'POL-REFUND-v2']
+          0.322  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.273  [POL-EMI-v1] EMI / Instalment Policy > Fees and foreclosure   | is allowed after 3 instalments with a 2% foreclosure charge.
+          0.219  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPhone 12            |  a 5000 mAh battery and fast charging. Price: 24,999 rupees.
+       BM25 only: recall@3=1.00 mrr=0.33  docs=['FAQ-SECURITY', 'POL-SHIP', 'POL-EMI-v1', 'POL-REFUND-v2']
+          3.077  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+          2.677  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          2.597  [POL-EMI-v1] EMI / Instalment Policy > Fees and foreclosure   | is allowed after 3 instalments with a 2% foreclosure charge.
+
+  >> Retrieved-chunk inspection: Hybrid (RRF) vs Hybrid + reranker  (5 question(s) changed between 'Hybrid (RRF)' and 'Hybrid + reranker')
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'FAQ-SECURITY', 'POL-SHIP', 'CAT-PRODUCTS']
+          0.032  [POL-EMI-v1] EMI / Instalment Policy > Fees and foreclosure   | is allowed after 3 instalments with a 2% foreclosure charge.
+          0.031  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.031  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+       Hybrid + reranker: recall@3=0.00 mrr=0.25  docs=['POL-REFUND-v2', 'POL-SHIP', 'FAQ-SECURITY', 'POL-EMI-v1']
+          0.509  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.273  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          0.195  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+
+     Q6 (normal): My power bank is recalled, can I still get a refund after 2 months?   relevant=['POL-REFUND-v2', 'NOTICE-RECALL-2025-03']
+       Hybrid (RRF): recall@3=0.50 mrr=0.50  docs=['CAT-PRODUCTS', 'POL-REFUND-v2', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          0.033  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPower 20K           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.032  [POL-REFUND-v2] Refund Policy > Recalled products                | for a full refund, with no time limit and no restocking fee.
+          0.031  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+       Hybrid + reranker: recall@3=0.50 mrr=1.00  docs=['POL-REFUND-v2', 'CAT-PRODUCTS', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          0.574  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.464  [CAT-PRODUCTS] Product Catalogue 2025 > NovaPower 20K           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          0.210  [POL-REFUND-v2] Refund Policy > Recalled products                | for a full refund, with no time limit and no restocking fee.
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=0.33  docs=['POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1', 'POL-SHIP']
+          0.032  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.032  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+          0.032  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+       Hybrid + reranker: recall@3=0.00 mrr=0.25  docs=['POL-SHIP', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1']
+          0.197  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+          0.141  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.141  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+
+WINNER A2: Dense only  (tie broken toward the cheaper option)
+A3 - NUMBER OF CHUNKS PASSED TO THE LLM / CONTEXT (only `top_n` changes; candidate depth stays 8)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+| A3 top-k to LLM | Recall@K | MRR | Answer pass rate | Answerable passed | Unanswerable abstained | Avg context words (~tokens x1.3) | Context precision |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| top-k = 1 | 0.896 | 0.917 | 16/30 = 0.533 | 11/24 | 5/6 | 30 (~39) | 0.92 |
+| top-k = 3 | 0.938 | 0.938 | 16/30 = 0.533 | 13/24 | 3/6 | 88 (~114) | 0.61 |
+| top-k = 5 | 0.979 | 0.946 | 16/30 = 0.533 | 13/24 | 3/6 | 150 (~195) | 0.46 |
+| top-k = 8 | 1.000 | 0.946 | 16/30 = 0.533 | 13/24 | 3/6 | 239 (~310) | 0.34 |
+
+Context precision = share of the chunks passed to the generator that belong to a relevant document (answerable questions only).
+Recall@K here is computed on the top-K CHUNKS (what the LLM receives), not on K documents.
+
+Per-question PASS/FAIL by top-k:
+  id    k=1  k=3  k=5  k=8
+  Q1    FAIL   PASS   PASS   PASS 
+  Q2    PASS   PASS   PASS   PASS 
+  Q3    PASS   PASS   PASS   PASS 
+  Q4    FAIL   FAIL   FAIL   FAIL 
+  Q5    PASS   PASS   PASS   PASS 
+  Q6    FAIL   FAIL   FAIL   FAIL 
+  Q7    FAIL   FAIL   FAIL   FAIL 
+  Q8    PASS   PASS   PASS   PASS 
+  Q9    PASS   FAIL   FAIL   FAIL 
+  Q10   FAIL   PASS   PASS   PASS 
+  Q11   FAIL   FAIL   FAIL   FAIL 
+  Q12   FAIL   FAIL   FAIL   FAIL 
+  Q13   PASS   PASS   PASS   PASS 
+  Q14   PASS   PASS   PASS   PASS 
+  Q15   FAIL   FAIL   FAIL   FAIL 
+  Q16   FAIL   FAIL   FAIL   FAIL 
+  Q17   PASS   PASS   PASS   PASS 
+  Q18   PASS   PASS   PASS   PASS 
+  Q19   PASS   PASS   PASS   PASS 
+  Q20   FAIL   FAIL   FAIL   FAIL 
+  Q21   PASS   PASS   PASS   PASS 
+  Q22   FAIL   FAIL   FAIL   FAIL 
+  Q23   FAIL   FAIL   FAIL   FAIL 
+  Q24   PASS   PASS   PASS   PASS 
+  Q25   FAIL   FAIL   FAIL   FAIL 
+  Q26   PASS   FAIL   FAIL   FAIL 
+  Q27   PASS   PASS   PASS   PASS 
+  Q28   PASS   PASS   PASS   PASS 
+  Q29   PASS   PASS   PASS   PASS 
+  Q30   FAIL   FAIL   FAIL   FAIL 
+
+  >> Answers that changed between k=1 and k=3: 4
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?  relevant=['POL-REFUND-v2']
+       k=1: FAIL  answer: I don't know based on the available documents.
+           0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+       k=3: PASS  answer: Electronics (laptops, phones, tablets, power banks and smart watches) can be returned within 15 days of delive
+           0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+           0.250  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+           0.241  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+
+     Q9 (unanswerable): Does NovaMart sell gift cards?  relevant=[]
+       k=1: PASS  answer: I don't know based on the available documents.
+           0.258  [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary                   | red between March and June 2025 may overheat while charging.
+       k=3: FAIL  answer: NovaMart accepts UPI, credit cards, debit cards, net banking and cash on delivery (COD). [FAQ-PAYMENTS]
+           0.258  [NOTICE-RECALL-2025-03] Safety Recall Notice > Summary                   | red between March and June 2025 may overheat while charging.
+           0.251  [FAQ-PAYMENTS] Payment Methods FAQ > Accepted payment methods   | n delivery (COD). Digital wallet payments are not supported.
+           0.197  [FAQ-SECURITY] Account Security FAQ > Suspicious activity       | will never ask for your password or OTP over phone or email.
+
+     Q10 (old_version_trap): How much does express delivery cost?  relevant=['POL-SHIP']
+       k=1: FAIL  answer: I don't know based on the available documents.
+           0.408  [POL-SHIP] Shipping Policy > Delivery times                 | days. Express delivery takes 1 business day in metro cities.
+       k=3: PASS  answer: Express delivery costs an extra 149 rupees. [POL-SHIP]
+           0.408  [POL-SHIP] Shipping Policy > Delivery times                 | days. Express delivery takes 1 business day in metro cities.
+           0.243  [POL-SHIP] Shipping Policy > Shipping charges               | ee shipping fee. Express delivery costs an extra 149 rupees.
+           0.166  [FAQ-PAYMENTS] Payment Methods FAQ > Cash on delivery limits    |  A COD handling fee of 40 rupees applies to every COD order.
+
+  >> Answers that changed between k=3 and k=8: 0
+
+WINNER A3: top-k = 5  (tie broken toward the smaller / cheaper context)
+A4 - RRF CONSTANT (option 1, pre-registered) + A4b query expansion OFF vs ON (option 2)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited from A1-A3: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+
+The A2 winner is 'dense'. RRF is NOT executed by a dense-only stack, so an RRF-constant sweep inside it would be vacuous.
+A4 option 1 therefore runs on the hybrid (RRF) retriever (the only place where k exists), with every other setting
+equal to the A1-A3 winners. A4b (option 2, query expansion) runs inside the actual winning stack.
+
+A4 (option 1): only rrf_k changes.  Base: chunking=heading | retriever=hybrid | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+
+| A4 RRF constant | Recall@3 | MRR | Answer pass rate | Δ Recall@3 vs baseline | Δ MRR vs baseline |
+|:---|---:|---:|---:|---:|---:|
+| k = 1 | 0.938 | 0.938 | 16/30 | +0.062 | +0.083 |
+| k = 10 | 0.938 | 0.910 | 16/30 | +0.062 | +0.056 |
+| k = 60 | 0.938 | 0.910 | 16/30 | +0.062 | +0.056 |
+| k = 100 | 0.938 | 0.910 | 16/30 | +0.062 | +0.056 |
+
+  >> Retrieved-chunk inspection: RRF k=1 vs k=100  (1 question(s) changed between 'k=1' and 'k=100')
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       k=1: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-SHIP']
+          0.667  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+          0.583  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.583  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+       k=100: recall@3=1.00 mrr=0.33  docs=['POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1', 'POL-SHIP']
+          0.020  [POL-EXCHANGE-v1] Exchange Policy > How exchange value is calculat | t 2,000 rupees. The maximum exchange value is 25,000 rupees.
+          0.020  [POL-WARRANTY] Warranty Terms > Coverage period                 | om the date of purchase. Batteries are covered for 6 months.
+          0.019  [POL-EMI-v1] EMI / Instalment Policy > Tenures and interest   |  The 9 month and 12 month tenures carry 14% annual interest.
+
+WINNER A4 (RRF k): k = 60  (tie -> conventional default 60 preferred)
+
+A4-sensitivity: hybrid + reranker, only rrf_k changes (does k stay visible when a reranker reorders the pool?)
+| hybrid + rerank, RRF constant | Recall@3 | MRR |
+|:---|---:|---:|
+| k = 1 | 0.854 | 0.854 |
+| k = 10 | 0.854 | 0.854 |
+| k = 60 | 0.854 | 0.854 |
+| k = 100 | 0.854 | 0.854 |
+
+A4b (option 2): query expansion OFF vs ON inside the winning stack (only `query_mode` changes; rrf_k = A4 winner)
+  Base: chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+| A4b query expansion | Recall@3 | MRR | Answer pass rate |
+|:---|---:|---:|---:|
+| Expansion OFF (original question only) | 0.938 | 0.946 | 16/30 |
+| Expansion ON (starter multi_query + SYNONYMS) | 0.938 | 0.967 | 16/30 |
+  per-category Recall@3 [off]: {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  per-category Recall@3 [multi]: {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+
+  >> Retrieved-chunk inspection: expansion OFF vs ON  (1 question(s) changed between 'OFF' and 'ON')
+
+     Q1 (old_version_trap): How many days do I have to return a laptop?   relevant=['POL-REFUND-v2']
+       OFF: recall@3=1.00 mrr=0.50  docs=['POL-EMI-v1', 'POL-REFUND-v2', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS']
+          0.275  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+          0.250  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.241  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+       ON: recall@3=1.00 mrr=1.00  docs=['POL-REFUND-v2', 'POL-EMI-v1', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS']
+          0.049  [POL-REFUND-v2] Refund Policy > Electronics                      | livery. Opened electronics are charged a 10% restocking fee.
+          0.048  [POL-EMI-v1] EMI / Instalment Policy > Returns on EMI orders  | n EMI order is returned, the processing fee is not refunded.
+          0.048  [POL-EXCHANGE-v1] Exchange Policy > Eligible devices               | rt. Tablets and smart watches are not accepted for exchange.
+
+WINNER A4b (query expansion): off  (tie -> OFF, cheaper)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+WINNING CONFIGURATION (selected sequentially A1 -> A2 -> A3 -> A4/A4b):
+  chunking=heading | retriever=dense | cand=8 | rrf_k=60 | query=off | top_n=5 | threshold=None | answerer=v1
+  Recall@3 = 0.938   MRR = 0.946   answer pass rate (starter answerer, no threshold) = 16/30
+  Baseline (starter pipeline): Recall@3 = 0.875   MRR = 0.854   answer pass rate = 16/30

@@ -1,0 +1,86 @@
+A2 - RETRIEVER (only `retriever` changes; chunking = A1 winner)
+Embedder: char-ngram TF-IDF (stand-in for a neural embedding model)
+Reranker: lexical-overlap reranker (stand-in for a cross-encoder)
+LLM     : offline extractive answerer (no LLM)
+Eval set: 30 questions (24 answerable, 6 unanswerable)
+CONTROL : chunking=heading | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+Inherited: chunking=fixed 25/5 | retriever=hybrid_rerank | cand=8 | rrf_k=60 | query=off | top_n=3 | threshold=None | answerer=v1
+
+| A2 retriever | Recall@3 | MRR | Δ Recall@3 vs baseline | Δ MRR vs baseline |
+|:---|---:|---:|---:|---:|
+| Dense only | 0.938 | 0.903 | +0.062 | +0.049 |
+| BM25 only | 0.896 | 0.865 | +0.021 | +0.010 |
+| Hybrid (RRF) | 0.938 | 0.910 | +0.062 | +0.056 |
+| Hybrid + reranker | 0.896 | 0.837 | +0.021 | -0.017 |
+
+Per-category Recall@3:
+  Dense only        {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  BM25 only         {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+  Hybrid (RRF)      {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.75}
+  Hybrid + reranker {"old_version_trap": 1.0, "normal": 0.96, "exact_identifier": 1.0, "paraphrase": 0.5}
+
+  >> Retrieved-chunk inspection: Dense only vs BM25 only  (5 question(s) changed between 'Dense only' and 'BM25 only')
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       Dense only: recall@3=1.00 mrr=0.50  docs=['POL-EXCHANGE-v1', 'POL-EMI-v1', 'POL-WARRANTY', 'FAQ-PAYMENTS']
+          0.264  [POL-EXCHANGE-v1] part 3                                           | vice: 50% if the device is under 12 months old, 30% if it is
+          0.193  [POL-EMI-v1] part 4                                           | e 9 month and 12 month tenures carry 14% annual interest. ##
+          0.177  [POL-WARRANTY] part 1                                           | om the date of purchase. Batteries are covered for 6 months.
+       BM25 only: recall@3=0.00 mrr=0.25  docs=['POL-EXCHANGE-v1', 'POL-SHIP', 'POL-WARRANTY', 'POL-EMI-v1']
+          3.093  [POL-EXCHANGE-v1] part 3                                           | vice: 50% if the device is under 12 months old, 30% if it is
+          2.843  [POL-SHIP] part 2                                           | 99 rupees pay a flat 49 rupee shipping fee. Express delivery
+          2.675  [POL-WARRANTY] part 1                                           | om the date of purchase. Batteries are covered for 6 months.
+
+     Q12 (normal): What is the minimum order value for EMI?   relevant=['POL-EMI-v1']
+       Dense only: recall@3=1.00 mrr=0.50  docs=['POL-EXCHANGE-v1', 'POL-EMI-v1', 'FAQ-PAYMENTS']
+          0.254  [POL-EXCHANGE-v1] part 5                                           | pees. ## Pickup and payment The old device is picked up when
+          0.234  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+          0.226  [POL-EXCHANGE-v1] part 2                                           | ge value is calculated Exchange value is a percentage of the
+       BM25 only: recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'POL-EXCHANGE-v1']
+          4.456  [POL-EMI-v1] part 6                                           | harge. ## Returns on EMI orders If an EMI order is returned,
+          4.352  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+          4.075  [POL-EMI-v1] part 7                                           | n EMI order is returned, the processing fee is not refunded.
+
+     Q6 (normal): My power bank is recalled, can I still get a refund after 2 months?   relevant=['POL-REFUND-v2', 'NOTICE-RECALL-2025-03']
+       Dense only: recall@3=0.50 mrr=1.00  docs=['POL-REFUND-v2', 'CAT-PRODUCTS', 'POL-EMI-v1']
+          0.344  [POL-REFUND-v2] part 1                                           | ys of delivery for a full refund. The product must be unused
+          0.337  [POL-REFUND-v2] part 5                                           | for a full refund, with no time limit and no restocking fee.
+          0.319  [CAT-PRODUCTS] part 4                                           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+       BM25 only: recall@3=0.50 mrr=0.50  docs=['CAT-PRODUCTS', 'POL-REFUND-v2', 'POL-EMI-v1', 'NOTICE-RECALL-2025-03']
+          8.067  [CAT-PRODUCTS] part 4                                           | 00 mAh power bank with two USB-C ports. Price: 2,199 rupees.
+          5.596  [POL-REFUND-v2] part 5                                           | for a full refund, with no time limit and no restocking fee.
+          4.847  [POL-REFUND-v2] part 4                                           | ds are issued instantly. ## Recalled products Products under
+
+  >> Retrieved-chunk inspection: Hybrid (RRF) vs Hybrid + reranker  (4 question(s) changed between 'Hybrid (RRF)' and 'Hybrid + reranker')
+
+     Q23 (paraphrase): Can I settle a purchase in smaller monthly chunks instead of paying at once?   relevant=['POL-EMI-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=0.33  docs=['POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1', 'POL-SHIP']
+          0.033  [POL-EXCHANGE-v1] part 3                                           | vice: 50% if the device is under 12 months old, 30% if it is
+          0.032  [POL-WARRANTY] part 1                                           | om the date of purchase. Batteries are covered for 6 months.
+          0.031  [POL-EMI-v1] part 4                                           | e 9 month and 12 month tenures carry 14% annual interest. ##
+       Hybrid + reranker: recall@3=0.00 mrr=0.25  docs=['POL-SHIP', 'POL-EXCHANGE-v1', 'POL-WARRANTY', 'POL-EMI-v1']
+          0.222  [POL-SHIP] part 2                                           | 99 rupees pay a flat 49 rupee shipping fee. Express delivery
+          0.166  [POL-EXCHANGE-v1] part 3                                           | vice: 50% if the device is under 12 months old, 30% if it is
+          0.166  [POL-WARRANTY] part 1                                           | om the date of purchase. Batteries are covered for 6 months.
+
+     Q22 (paraphrase): What do I get for trading in my used smartphone?   relevant=['POL-EXCHANGE-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=1.00  docs=['POL-EXCHANGE-v1', 'CAT-PRODUCTS', 'FAQ-SECURITY', 'POL-EMI-v1']
+          0.033  [POL-EXCHANGE-v1] part 1                                           | buying a new smartphone or laptop from NovaMart. Tablets and
+          0.032  [CAT-PRODUCTS] part 2                                           | ast charging. Price: 24,999 rupees. ## NovaWatch S A fitness
+          0.016  [FAQ-SECURITY] part 3                                           | will never ask for your password or OTP over phone or email.
+       Hybrid + reranker: recall@3=1.00 mrr=0.50  docs=['POL-REFUND-v2', 'POL-EXCHANGE-v1', 'CAT-PRODUCTS', 'FAQ-SECURITY']
+          0.564  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.242  [POL-EXCHANGE-v1] part 1                                           | buying a new smartphone or laptop from NovaMart. Tablets and
+          0.242  [CAT-PRODUCTS] part 2                                           | ast charging. Price: 24,999 rupees. ## NovaWatch S A fitness
+
+     Q11 (normal): Can I pay for a phone in monthly instalments?   relevant=['POL-EMI-v1']
+       Hybrid (RRF): recall@3=1.00 mrr=1.00  docs=['POL-EMI-v1', 'FAQ-SECURITY', 'POL-REFUND-v2', 'POL-SHIP']
+          0.033  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+          0.032  [FAQ-SECURITY] part 3                                           | will never ask for your password or OTP over phone or email.
+          0.031  [POL-EMI-v1] part 6                                           | harge. ## Returns on EMI orders If an EMI order is returned,
+       Hybrid + reranker: recall@3=1.00 mrr=0.33  docs=['POL-REFUND-v2', 'POL-SHIP', 'POL-EMI-v1', 'FAQ-SECURITY']
+          0.510  [POL-REFUND-v2] part 2                                           | blets, power banks and smart watches) can be returned within
+          0.291  [POL-SHIP] part 2                                           | 99 rupees pay a flat 49 rupee shipping fee. Express delivery
+          0.219  [POL-EMI-v1] part 1                                           |  10,000 rupees or more. The order must be paid with a credit
+
+WINNER A2: Hybrid (RRF)
